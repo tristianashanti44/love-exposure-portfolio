@@ -2,7 +2,12 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 
 ## Getting Started
 
-First, run the development server:
+Start Docker Desktop and run `pnpm dlx supabase start` from this repository.
+Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in
+`.env.development.local` to the local API URL and publishable key from that command.
+Keep the local stack running while you develop so the homepage can load published content.
+
+Then run the development server:
 
 ```bash
 npm run dev

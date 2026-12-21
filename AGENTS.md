@@ -1,3 +1,33 @@
+## Workflow
+
+Use the smallest complete solution. Reuse existing patterns and apply relevant skills from `.agents/skills/` or the installed skill catalog. Use AutoSkills to find technology guidance.
+
+For feature work, follow Superpowers with these overrides:
+
+- **Brainstorming:** Inspect the relevant project context first. Batch meaningful open questions, number them sequentially, and offer A–D choices where useful. Recommend an answer with a short reason and allow custom answers. Review answers together and batch any follow-ups, continuing the numbering.
+- **Design:** Present viable approaches together with trade-offs and a recommendation. Get approval of the approach, then present the complete design for approval. Write and review the design document and get it approved before planning.
+- **Planning:** Read the approved design and relevant code. Map every approved requirement to an implementation task and verification method. Include a short Relevant Skills section. Get plan approval before implementation.
+- **Acceptance:** Run `acceptance-verify` once after significant implementation. Reuse valid evidence and produce a short Markdown guide with steps, expected results, verification status, and any remaining manual checks. Use proportionate checks for trivial changes.
+
+## Finding Code
+
+Use CodeGraph for symbols, callers, dependencies, and impact. Use text search for literal strings and read the relevant source before editing. If CodeGraph is unavailable, report it and use local inspection. Ask before initializing or changing its index.
+
+## Project Conventions
+
+- Use `pnpm`, prefer `@/` imports, and default to Server Components. Use Client Components for interactivity or browser APIs.
+<!-- Supabase-specific guidance does not apply to this project: - Reuse Supabase helpers and enforce access on the server and in the database where applicable. Keep paired migrations in `supabase/migrations/` and `database/sql/` identical. Review data preservation and RLS before applying migrations. -->
+- Reuse existing UI, validation, and feedback patterns. Preserve responsiveness and accessibility, and handle loading, error, and empty states where applicable.
+- Before UI changes, read the relevant section and skill routing table in `DESIGN.md` and inspect the closest existing screen.
+
+## Verification and Reporting
+
+- Run focused checks appropriate to each change.
+- Before UI changes, read the relevant section and skill routing table in DESIGN.md and inspect the closest existing screen.
+- Use Playwright for repeatable browser assertions and Agent Browser for exploratory checks. Use authorized API or database checks when browser evidence is insufficient. Use controlled accounts and test data.
+- Fix confirmed issues within scope and rerun affected checks. Report what changed, what passed or failed, and what remains unverified. Base release readiness on verified requirements.
+- Protect secrets and sensitive user data. Get authorization before committing, pushing, deploying, or modifying production services.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know
