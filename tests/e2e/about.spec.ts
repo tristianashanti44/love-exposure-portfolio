@@ -35,6 +35,15 @@ test("ABOUT-01 previews, saves and publishes the About profile", async ({ page, 
     await expect(page.getByRole("region", { name: "desktop preview" })).toBeVisible();
     await page.getByRole("button", { name: "Save draft" }).click();
     await expect(page.locator("form").getByText("Draft saved.", { exact: true })).toBeVisible();
+    const toaster = page.locator("[data-sonner-toaster]");
+    await expect(toaster).toHaveAttribute("data-y-position", "top");
+    await expect(toaster).toHaveAttribute("data-x-position", "right");
+    const draftToast = page.locator("[data-sonner-toast]").filter({ hasText: "Draft saved." }).first();
+    await expect(draftToast).toBeVisible();
+    await expect.poll(async () => (await draftToast.boundingBox())?.y ?? 0).toBeGreaterThanOrEqual(72);
+    const toastBox = await draftToast.boundingBox();
+    expect(toastBox).not.toBeNull();
+    expect(toastBox!.x).toBeGreaterThan(page.viewportSize()!.width / 2);
     await page.reload();
     await expect(page.getByLabel("Display name")).toHaveValue("About QA Profile");
     await visitor.goto(new URL("/about", page.url()).href);
@@ -42,6 +51,7 @@ test("ABOUT-01 previews, saves and publishes the About profile", async ({ page, 
     await expect(visitor.getByText("A draft biography for testing.")).toHaveCount(0);
     await page.getByRole("button", { name: "Publish", exact: true }).click();
     await expect(page.locator("form").getByText("About page published.", { exact: true })).toBeVisible();
+    await expect(page.locator("[data-sonner-toast]").filter({ hasText: "About page published." }).first()).toBeVisible();
     await visitor.reload();
     await expect(visitor.getByRole("heading", { name: "About QA Profile" })).toBeVisible();
     const socials = visitor.getByRole("list", { name: "Social links" });

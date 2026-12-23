@@ -30,15 +30,38 @@ function Card({ category }: { category: CategoryView }) {
     ? { url: '/portfolio-assets/InternshipHover.jpg', width: 1381, height: 1080 }
     : null);
   return (
-    <Link ref={ref} href={`/works/${category.slug}`} className="work-card"
+    <Link
+      ref={ref}
+      href={`/works/${category.slug}`}
+      className="work-card"
       onPointerEnter={event => {
         if (event.pointerType === 'mouse' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) setHover(true);
       }}
-      onPointerLeave={() => setHover(false)}>
-      <div className="cover">
-        <MediaImage key={category.cover.url} media={category.cover} />
-        {/* eslint-disable-next-line @next/next/no-img-element -- Uploaded rollovers can lack intrinsic dimensions. */}
-        {hover && rollover && <img className="rollover" src={rollover.url} alt="" width={rollover.width} height={rollover.height} onLoad={event => reveal(event.currentTarget)} onError={event => { event.currentTarget.style.display = 'none'; }} />}
+      onPointerLeave={() => setHover(false)}
+    >
+      <div className="work-print-stack">
+        <div className="work-backing-deep" aria-hidden="true" />
+        <div className="work-backing" aria-hidden="true" />
+        <span className="work-lace-tape" data-work-lace aria-hidden="true" />
+        <div className="work-frame">
+          <div className="cover">
+            <MediaImage key={category.cover.url} media={category.cover} />
+            {hover && rollover && (
+              // eslint-disable-next-line @next/next/no-img-element -- Uploaded rollovers can lack intrinsic dimensions.
+              <img
+                className="rollover"
+                src={rollover.url}
+                alt=""
+                width={rollover.width}
+                height={rollover.height}
+                decoding="async"
+                onLoad={event => reveal(event.currentTarget)}
+                onError={event => { event.currentTarget.style.display = 'none'; }}
+              />
+            )}
+            <span className="cover-patina" data-photo-patina aria-hidden="true" />
+          </div>
+        </div>
       </div>
       <span>{category.name}</span>
     </Link>
@@ -50,9 +73,26 @@ export function Gallery({ categories }: { categories: CategoryView[] }) {
   const hasCategories = categories.length > 0;
   useGSAP(() => {
     const cards = ref.current?.querySelectorAll('.work-card');
-    if (cards?.length && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      gsap.from(cards, { opacity: 0, y: 15, duration: .5, stagger: .05 });
-    }
+    if (!cards?.length || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const animateIn = () => {
+      gsap.fromTo(
+        cards,
+        { opacity: 0, y: 18 },
+        { opacity: 1, y: 0, duration: 0.48, stagger: 0.055, ease: 'power2.out', clearProps: 'transform,opacity' },
+      );
+    };
+
+    animateIn();
+    const onEnter = () => animateIn();
+    window.addEventListener('love-exposure:entered', onEnter);
+    return () => window.removeEventListener('love-exposure:entered', onEnter);
   }, { dependencies: [hasCategories], revertOnUpdate: true });
-  return hasCategories ? <div className="works-grid" ref={ref}>{categories.map(category => <Card key={category.slug} category={category} />)}</div> : <p className="works-empty">No work to show yet.</p>;
+  return hasCategories ? (
+    <div className="works-grid" ref={ref}>
+      {categories.map(category => <Card key={category.slug} category={category} />)}
+    </div>
+  ) : (
+    <p className="works-empty">No work to show yet.</p>
+  );
 }

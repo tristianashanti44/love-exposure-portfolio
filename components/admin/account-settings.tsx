@@ -132,6 +132,8 @@ export function AccountSettings({
       if (result.ok && result.message) {
         toast.success(result.message);
         router.refresh();
+      } else if (!result.ok && result.message) {
+        toast.error(result.message);
       }
       return result;
     },
@@ -147,6 +149,8 @@ export function AccountSettings({
         setEmailInput("");
         toast.success(result.message);
         router.refresh();
+      } else if (!result.ok && result.message) {
+        toast.error(result.message);
       }
       return result;
     },
@@ -166,6 +170,8 @@ export function AccountSettings({
         setNewPassword("");
         setConfirmPassword("");
         toast.success(result.message);
+      } else if (!result.ok && result.message) {
+        toast.error(result.message);
       }
       return result;
     },
@@ -193,7 +199,9 @@ export function AccountSettings({
         toast.success(result.message ?? "Profile picture updated.");
         router.refresh();
       } else {
-        setAvatarError(result.message ?? "Could not upload your profile picture.");
+        const message = result.message ?? "Could not upload your profile picture.";
+        setAvatarError(message);
+        toast.error(message);
       }
     });
   };
@@ -207,7 +215,9 @@ export function AccountSettings({
         toast.success(result.message ?? "Profile picture removed.");
         router.refresh();
       } else {
-        setAvatarError(result.message ?? "Could not remove your profile picture.");
+        const message = result.message ?? "Could not remove your profile picture.";
+        setAvatarError(message);
+        toast.error(message);
       }
     });
   };
@@ -224,6 +234,7 @@ export function AccountSettings({
       .catch(() => {
         setSignOutError(true);
         setSigningOut(false);
+        toast.error("Could not log out. Try again.");
       });
   };
 

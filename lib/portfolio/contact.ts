@@ -5,32 +5,27 @@ export const CONTACT_SERVICES = [
   {
     id: "music-video",
     label: "Music Video",
-    placeholder:
-      "Share the track link, role needed (editing or production), visual references, and target release window.",
+    placeholder: "Track link, role needed, visual refs, release window.",
   },
   {
     id: "film",
     label: "Film",
-    placeholder:
-      "Share the logline or cut stage, role needed, shoot or post schedule, and rough budget.",
+    placeholder: "Logline or cut stage, role needed, schedule, budget.",
   },
   {
     id: "brand-ad",
     label: "Brand / Ad",
-    placeholder:
-      "Share the brand, deliverables, campaign deadline, and approximate budget range.",
+    placeholder: "Brand, deliverables, deadline, rough budget.",
   },
   {
     id: "commission-edit",
     label: "Commission / Edit",
-    placeholder:
-      "Link footage or style references, expected runtime, and your target delivery date.",
+    placeholder: "Footage or style links, runtime, target date.",
   },
   {
     id: "other",
     label: "Other",
-    placeholder:
-      "Tell me what you're working on, your timeline, and how I can help.",
+    placeholder: "What you're making, timeline, and how I can help.",
   },
 ] as const;
 
@@ -40,25 +35,22 @@ export type ContactServiceLabel = ContactService["label"];
 export const DEFAULT_PROJECT_TYPE = "General inquiry";
 
 export const DEFAULT_MESSAGE_PLACEHOLDER =
-  "Tell me about your project — editing or production, timeline, references, and rough budget.";
+  "Project type, timeline, refs, rough budget.";
 
 export const CONTACT_FAQS = [
   {
-    question: "What should I include in my message?",
-    answer:
-      "Project type (editing or production), target timeline, links to footage or references, and rough budget.",
+    question: "What to include",
+    answer: "Project type, timeline, references, and rough budget.",
     defaultOpen: true,
   },
   {
-    question: "How soon will you reply?",
-    answer:
-      "Usually within 1–2 business days. For urgent turnarounds, email me directly above.",
+    question: "Reply time",
+    answer: "1–2 business days. Email directly above for urgent cuts.",
     defaultOpen: false,
   },
   {
-    question: "What happens after I reach out?",
-    answer:
-      "I'll review your brief, confirm availability, and reply with next steps or a quote.",
+    question: "Next steps",
+    answer: "I'll check availability and reply with next steps or a quote.",
     defaultOpen: false,
   },
 ] as const;

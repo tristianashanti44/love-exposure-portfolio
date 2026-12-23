@@ -31,6 +31,11 @@ test("CAT-01 shows published projects inline in order and preserves direct links
     await expect(category.getByRole("heading", { level: 1, name: "Public projects QA" })).toHaveCSS("text-align", "center");
     const articles = category.getByRole("article");
     await expect(articles.getByRole("heading", { level: 2 })).toHaveText(["First", "Second"]);
+    const projectNav = category.getByRole("navigation", { name: "Projects in this category" });
+    await expect(projectNav.getByRole("link", { name: "First" })).toHaveAttribute("href", `#project-${projectB}`);
+    await expect(projectNav.getByRole("link", { name: "Second" })).toHaveAttribute("href", `#project-${projectA}`);
+    const categoryNav = category.getByRole("navigation", { name: "Browse categories" });
+    await expect(categoryNav.getByRole("link", { name: /Legacy fallback QA/i }).first()).toBeVisible();
     await expect(page.getByText("Hidden")).toHaveCount(0);
     await expect(articles.nth(1)).toHaveCSS("border-top-width", "1px");
     const copy = articles.first().locator(".project-copy");
@@ -47,6 +52,9 @@ test("CAT-01 shows published projects inline in order and preserves direct links
     await page.goto(`/works/${slug}/projects/${projectB}`);
     await expect(page.getByRole("heading", { name: "First" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Watch on YouTube" })).toHaveAttribute("target", "_blank");
+    await page.getByRole("link", { name: /Next: Second/i }).click();
+    await expect(page).toHaveURL(new RegExp(`/works/${slug}/projects/${projectA}$`));
+    await expect(page.getByRole("heading", { name: "Second" })).toBeVisible();
     await page.goto(`/works/${slug}/projects/${draft}`);
     await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
     await page.goto(`/works/${fallbackSlug}`);

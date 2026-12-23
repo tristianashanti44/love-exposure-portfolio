@@ -1,5 +1,5 @@
-import { LoadingState } from "@/components/loading-indicator";
+import { AdminPageSkeleton } from "@/components/page-skeleton";
 
 export default function Loading() {
-  return <LoadingState label="Loading settings…" />;
+  return <AdminPageSkeleton variant="settings" label="Loading settings…" />;
 }

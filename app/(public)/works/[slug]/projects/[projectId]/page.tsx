@@ -8,6 +8,15 @@ export default async function Project({ params }: { params: Promise<{ slug: stri
   await connection();
   const content = await getPublicProject(slug, projectId);
   if (!content) notFound();
-  const { category, project } = content;
-  return <ProjectPageView project={project} categoryName={category.name} backHref={`/works/${category.slug}`} />;
+  const { category, project, prevProject, nextProject } = content;
+  return (
+    <ProjectPageView
+      project={project}
+      categoryName={category.name}
+      backHref={`/works/${category.slug}`}
+      categorySlug={category.slug}
+      prevProject={prevProject}
+      nextProject={nextProject}
+    />
+  );
 }

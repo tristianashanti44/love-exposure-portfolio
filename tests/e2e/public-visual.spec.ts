@@ -1,5 +1,11 @@
 import { test, expect } from '@playwright/test';
 
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    window.sessionStorage.setItem('love-exposure:entered', '1');
+  });
+});
+
 test('homepage shows the portfolio and responsive gallery', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Love Exposure' })).toBeVisible();
@@ -36,6 +42,9 @@ test('rollover requests follow pointer intent and reduced motion stays still', a
 
 test('touch opens a category on first tap without requesting rollover', async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  await context.addInitScript(() => {
+    window.sessionStorage.setItem('love-exposure:entered', '1');
+  });
   const page = await context.newPage();
   const gifs: string[] = [];
   page.on('request', request => { if (request.url().includes('Hover.gif')) gifs.push(request.url()); });

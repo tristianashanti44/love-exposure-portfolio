@@ -1,136 +1,364 @@
 .page {
+  --ink-bone: rgb(251 243 230 / 92%);
+  --ink-bone-muted: rgb(251 243 230 / 82%);
+  --ink-pen: #1a243a;
+  --ink-pen-muted: #454d60;
+  --paper-cream: #f5efe3;
+  --paper-slip: #f4ece0;
+  --paper-kraft: #d8c6a8;
+
+  position: relative;
+  isolation: isolate;
   container-type: inline-size;
-  max-width: 1100px;
+  max-width: 1080px;
   margin: auto;
-  padding: clamp(32px, 7vw, 80px) 6%;
-  color: white;
+  padding: clamp(32px, 6vw, 76px) 6% clamp(48px, 6vw, 80px);
+  color: var(--ink-bone);
 }
-.page h1 {
-  margin: 0 0 clamp(28px, 5vw, 56px);
+
+.header {
+  position: relative;
+  z-index: 4;
   text-align: center;
-  font-size: clamp(36px, 6cqi, 60px);
-  font-style: italic;
-  line-height: 1.1;
+  margin-bottom: clamp(28px, 5vw, 52px);
 }
+
+.page h1 {
+  margin: 0 0 4px;
+  font-family: var(--font-hand-title), Georgia, cursive;
+  font-size: clamp(34px, 5.2cqi, 48px);
+  font-weight: 400;
+  line-height: 1.35;
+  color: var(--ink-bone);
+  transform: rotate(-1.6deg);
+}
+
+.titleUnderline {
+  display: block;
+  width: clamp(120px, 16cqi, 152px);
+  height: 12px;
+  margin: -6px auto 0;
+  opacity: 0.8;
+}
+
 .profile {
   display: grid;
   align-items: start;
-  gap: clamp(28px, 5cqi, 64px);
+  gap: clamp(32px, 5.5cqi, 64px);
 }
+
 .profile[data-portrait] {
-  grid-template-columns: clamp(240px, 34cqi, 340px) minmax(0, 1fr);
+  grid-template-columns: clamp(250px, 34cqi, 336px) minmax(0, 1fr);
 }
+
+/* ── Heirloom Portrait Print + Kraft Backing + Stitched Lace Trim ── */
+.portraitStack {
+  position: relative;
+  z-index: 8;
+  width: 100%;
+  max-width: 336px;
+  padding: 6px 26px 14px 8px;
+}
+
+.portraitBacking {
+  position: absolute;
+  inset: 16px 16px 2px 16px;
+  background: var(--paper-kraft) url('/portfolio-assets/paper-grain-light.webp') center / 384px 384px repeat;
+  transform: rotate(2.3deg);
+  box-shadow: 0 14px 28px rgb(38 3 7 / 42%), 0 2px 6px rgb(38 3 7 / 28%);
+  clip-path: polygon(
+    0% 1%, 24% 0%, 62% 1.3%, 100% 0.5%,
+    99.2% 52%, 100% 99%,
+    64% 99.6%, 22% 99%, 0% 99.5%
+  );
+  z-index: 1;
+}
+
+.portraitLace {
+  position: absolute;
+  z-index: 2;
+  top: 14px;
+  bottom: 20px;
+  right: 0;
+  width: 38px;
+  pointer-events: none;
+  background-image: url('/portfolio-assets/lace-ribbon.webp');
+  background-position: right top;
+  background-repeat: repeat-y;
+  background-size: 38px auto;
+  transform: rotate(-1.2deg);
+  opacity: 0.96;
+}
+
+.portraitPrint {
+  position: relative;
+  z-index: 3;
+  padding: 10px 10px 14px;
+  background: var(--paper-cream) url('/portfolio-assets/paper-grain-light.webp') center / 384px 384px repeat;
+  transform: rotate(-1.2deg);
+  box-shadow: 0 14px 30px rgb(42 4 8 / 40%), 0 2px 5px rgb(42 4 8 / 24%);
+  transition: transform 220ms ease;
+}
+
+.portraitStack:hover .portraitPrint {
+  transform: rotate(-0.3deg);
+}
+
+.portraitStitch {
+  position: absolute;
+  top: 12px;
+  bottom: 12px;
+  right: 5px;
+  width: 1px;
+  border-right: 1px dashed rgb(132 92 72 / 28%);
+  z-index: 2;
+  pointer-events: none;
+}
+
 .portrait {
+  position: relative;
+  z-index: 1;
   display: block;
   width: 100%;
-  max-width: 340px;
   height: auto;
   aspect-ratio: 1;
   object-fit: cover;
 }
+
+.portraitCaption {
+  position: relative;
+  z-index: 1;
+  display: block;
+  margin-top: 8px;
+  text-align: right;
+  font-family: var(--font-hand-note), Georgia, cursive;
+  font-size: 18px;
+  line-height: 1.1;
+  color: var(--ink-pen-muted);
+}
+
+/* ── Right Column: Ink Written Directly Into Red Paper ── */
 .copy {
+  position: relative;
+  z-index: 4;
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
 .copy h2 {
-  margin: 0 0 12px;
-  font-size: clamp(28px, 5cqi, 48px);
-  font-weight: 600;
-  letter-spacing: -0.04em;
-  line-height: 1.02;
+  margin: 0 0 8px;
+  font-family: var(--font-hand-title), Georgia, cursive;
+  font-size: clamp(26px, 4cqi, 36px);
+  font-weight: 400;
+  line-height: 1.32;
+  color: var(--ink-bone);
+  transform: rotate(-1.1deg);
+  transform-origin: left bottom;
 }
+
 .copy p {
   margin: 0 0 12px;
-  line-height: 1.55;
+  line-height: 1.58;
 }
+
 .roles {
   font-family: var(--font-editorial-serif), Georgia, "Times New Roman", serif;
   font-style: italic;
-  font-size: clamp(18px, 2.4cqi, 24px);
+  font-size: clamp(18px, 2.3cqi, 22px);
+  color: var(--ink-bone);
 }
+
+.education {
+  font-family: var(--font-hand-note), Georgia, cursive;
+  font-size: 21px;
+  line-height: 1.25;
+  color: var(--ink-bone-muted);
+}
+
 .bio {
-  max-width: 58ch;
+  font-family: var(--font-editorial-serif), Georgia, "Times New Roman", serif;
+  font-size: 15.5px;
+  line-height: 1.64;
+  color: var(--ink-bone-muted);
+  max-width: 54ch;
   white-space: pre-wrap;
 }
+
 .actions {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 18px;
+  gap: 20px;
   margin-top: 24px;
 }
-.page a.email {
+
+/* ── Shared Torn Cream Email Slip + Lace Peek ── */
+.emailRow {
   position: relative;
-  isolation: isolate;
+  z-index: 8;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+}
+
+.emailSlipWrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  max-width: calc(100% - 18px);
+  transform: rotate(-1.3deg);
+  transition: transform 180ms ease;
+}
+
+.emailSlipWrap:hover {
+  transform: rotate(0deg);
+}
+
+.emailSlip {
+  position: relative;
+  z-index: 2;
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  padding: 8px 20px;
-  border: 1px solid white;
-  border-radius: 100px;
-  background: white;
-  color: #8a151a;
-  font-weight: 500;
+  padding: 9px 18px 6px;
+  background: var(--paper-slip) url('/portfolio-assets/paper-grain-light.webp') center / 384px 384px repeat;
   text-decoration: none;
   overflow-wrap: anywhere;
+  box-shadow: 2px 6px 14px rgb(42 4 8 / 36%), 0 1px 2px rgb(42 4 8 / 28%);
+  clip-path: polygon(
+    0% 5%, 9% 0%, 28% 4%, 54% 0%, 80% 3%, 95% 0%, 100% 5%,
+    99% 52%, 100% 94%, 82% 99%, 56% 96%, 28% 100%, 8% 96%, 0% 99%
+  );
 }
+
+.emailSlip span {
+  position: relative;
+  z-index: 1;
+  font-family: var(--font-hand-note), Georgia, cursive;
+  font-size: 21px;
+  line-height: 1.15;
+  color: var(--ink-pen);
+}
+
+.emailLacePeek {
+  position: absolute;
+  z-index: 1;
+  top: -4px;
+  bottom: -4px;
+  right: -15px;
+  width: 26px;
+  pointer-events: none;
+  background-image: url('/portfolio-assets/lace-ribbon.webp');
+  background-position: right top;
+  background-repeat: repeat-y;
+  background-size: 28px auto;
+  opacity: 0.94;
+}
+
+.page .copyButton {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 6px 4px 4px;
+  margin-inline-start: 4px;
+  background: transparent;
+  border: 0;
+  color: var(--ink-bone);
+  font-family: var(--font-hand-note), Georgia, cursive;
+  font-size: 22px;
+  line-height: 1;
+  transform: rotate(1.4deg);
+  transition: color 140ms ease, transform 140ms ease;
+}
+
+.page .copyButton::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 9px;
+  border-bottom: 1.5px dashed rgb(251 243 230 / 60%);
+  transition: border-color 140ms ease;
+}
+
+.page .copyButton:hover {
+  color: #ffffff;
+  transform: rotate(0deg);
+}
+
+.page .copyButton:hover::after {
+  border-bottom-color: #ffffff;
+}
+
+/* ── Inked Social Links ── */
 .socials {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 0;
+  gap: 6px 0;
   margin: 0;
   padding: 0;
   list-style: none;
 }
+
 .socials li {
   display: inline-flex;
   align-items: center;
 }
+
 .socials li + li::before {
   content: "/";
-  margin: 0 12px;
-  color: rgb(255 255 255 / 0.55);
-  font-family: var(--font-editorial-serif), Georgia, "Times New Roman", serif;
-  font-style: italic;
-  font-size: clamp(18px, 2.2cqi, 24px);
+  margin: 0 14px;
+  color: rgb(251 243 230 / 54%);
+  font-family: var(--font-hand-note), Georgia, cursive;
+  font-size: clamp(22px, 2.5cqi, 26px);
   user-select: none;
 }
+
 .socials a {
   position: relative;
   display: inline-flex;
   align-items: center;
   min-height: 44px;
   padding: 4px 2px;
-  font-family: var(--font-editorial-serif), Georgia, "Times New Roman", serif;
-  font-style: italic;
-  font-size: clamp(18px, 2.2cqi, 24px);
-  line-height: 1.25;
-  color: white;
+  font-family: var(--font-hand-note), Georgia, cursive;
+  font-size: clamp(22px, 2.6cqi, 26px);
+  line-height: 1.2;
+  color: var(--ink-bone);
   text-decoration: none;
   overflow-wrap: anywhere;
 }
-.page a:focus-visible {
-  outline: 3px solid white;
+
+.socials a::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 8px;
+  border-bottom: 1.5px dashed rgb(251 243 230 / 48%);
+}
+
+.page a:focus-visible,
+.page button:focus-visible {
+  outline: 2px solid #ffffff;
   outline-offset: 4px;
 }
+
+.srOnly {
+  position: absolute;
+  clip-path: inset(50%);
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  white-space: nowrap;
+}
+
 @media (hover: hover) and (pointer: fine) {
-  .page a.email::after {
-    content: "";
-    position: absolute;
-    z-index: -1;
-    inset: -0.45em -0.6em;
-    pointer-events: none;
-    background: url('/portfolio-assets/blood-splatter-horizontal.svg') center / 100% 100% no-repeat;
-    opacity: 0;
-  }
-  .page a.email:hover {
-    background: #f4e3e3;
-    color: #750d13;
-  }
-  .page a.email:hover::after {
-    opacity: 0.45;
-  }
   .socials a::after {
     content: "";
     position: absolute;
@@ -140,42 +368,68 @@
     background: url('/portfolio-assets/blood-splatter-horizontal.svg') center / 100% 100% no-repeat;
     opacity: 0;
   }
+
   .socials a:hover {
     background:
       url('/portfolio-assets/blood-splatter-horizontal.svg') center / 130% 2em no-repeat content-box,
-      linear-gradient(white, white);
+      linear-gradient(#fbf3e6, #fbf3e6);
     background-clip: text;
     -webkit-background-clip: text;
     color: transparent;
     text-decoration: none;
   }
+
   .socials a:hover::after {
     opacity: 0.7;
   }
 }
-@container (max-width: 600px) {
+
+@container (max-width: 680px) {
   .profile[data-portrait] {
     grid-template-columns: minmax(0, 1fr);
   }
-  .portrait {
-    max-width: 300px;
+
+  .portraitStack {
+    max-width: 288px;
     justify-self: center;
+    padding: 6px 22px 12px 6px;
   }
+
+  .portraitLace {
+    width: 30px;
+    background-size: 30px auto;
+  }
+
   .copy {
     text-align: center;
   }
+
+  .copy h2 {
+    transform-origin: center bottom;
+  }
+
   .bio {
     margin-inline: auto;
   }
+
   .actions {
     align-items: center;
   }
+
+  .emailRow {
+    justify-content: center;
+  }
+
   .socials {
     justify-content: center;
   }
 }
-@media (max-width: 540px) {
-  .page {
-    padding: 16px 5% 40px;
+
+@media (prefers-reduced-motion: reduce) {
+  .portraitPrint,
+  .emailSlipWrap,
+  .page .copyButton,
+  .page .copyButton::after {
+    transition: none;
   }
 }

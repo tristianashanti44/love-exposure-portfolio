@@ -1,4 +1,4 @@
-import { LoadingState } from "@/components/loading-indicator";
+import { AdminPageSkeleton } from "@/components/page-skeleton";
 import { Suspense, type ReactNode } from "react";
 import { connection } from "next/server";
 import { AdminShell } from "@/components/admin/admin-shell";
@@ -12,9 +12,9 @@ async function AuthorizedShell({ children }: { children: ReactNode }) {
   const avatarUrl = profile.avatar_path
     ? `/admin/account/avatar?v=${encodeURIComponent(profile.avatar_path)}`
     : null;
-  return <AdminShell displayName={profile.display_name} email={user.email ?? ""} avatarUrl={avatarUrl} signOut={signOut}>{children}<Toaster /></AdminShell>;
+  return <AdminShell displayName={profile.display_name} email={user.email ?? ""} avatarUrl={avatarUrl} signOut={signOut}>{children}<Toaster position="top-right" richColors closeButton offset={{ top: 84, right: 20 }} mobileOffset={{ top: 68, right: 12 }} /></AdminShell>;
 }
 
 export default function ProtectedLayout({ children }: { children: ReactNode }) {
-  return <Suspense fallback={<LoadingState label="Loading administrator workspace…" />}><AuthorizedShell>{children}</AuthorizedShell></Suspense>;
+  return <Suspense fallback={<AdminPageSkeleton variant="shell" label="Loading administrator workspace…" />}><AuthorizedShell>{children}</AuthorizedShell></Suspense>;
 }

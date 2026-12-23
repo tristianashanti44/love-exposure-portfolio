@@ -29,12 +29,16 @@ test.describe('category editor', () => {
    await expect(row).toContainText('/works/' + name.toLowerCase().replace(/[^a-z0-9]+/g, '-'));
    await expect(row).toContainText('0 projects');
    await expect(row.getByRole('link', { name: `View ${name}` })).toBeVisible();
-   await expect(row.getByRole('link', { name: `Edit ${name}` })).toBeVisible();
+   await expect(row.getByRole('button', { name: `Edit ${name}` })).toBeVisible();
+   await page.getByRole('button', { name: 'Add category' }).click();
+   await expect(page.getByRole('dialog')).toBeVisible();
+   await page.getByRole('button', { name: 'Close category editor' }).click();
+   await expect(page.getByRole('dialog')).toHaveCount(0);
    await row.getByRole('button', { name: `Delete ${name}` }).click();
    const deletion = page.getByRole('dialog');
-   await expect(deletion.getByRole('button', { name: 'Delete category' })).toBeDisabled();
+   await expect(deletion.getByRole('button', { name: 'Delete category', exact: true })).toBeDisabled();
    await deletion.getByRole('textbox').fill(name);
-   await deletion.getByRole('button', { name: 'Delete category' }).click();
+   await deletion.getByRole('button', { name: 'Delete category', exact: true }).click();
    await expect(row).toHaveCount(0);
   } finally { await account.client.from('categories').delete().eq('name', name); await account.dispose(); }
  });

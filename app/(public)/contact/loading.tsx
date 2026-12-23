@@ -1,3 +1,5 @@
+import { PublicPageSkeleton } from "@/components/page-skeleton";
+
 export default function Loading() {
-  return <main className="detail" aria-busy="true">Loading Contact…</main>;
+  return <PublicPageSkeleton variant="contact" label="Loading Contact…" />;
 }

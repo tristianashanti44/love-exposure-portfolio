@@ -2,7 +2,6 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
-import { Check, Copy, Plus } from "lucide-react";
 import {
   CONTACT_FAQS,
   CONTACT_SERVICES,
@@ -41,6 +40,7 @@ function recordCooldownNow() {
 
 export function ContactView({ email }: { email: string }) {
   const idPrefix = useId();
+
   const [selectedService, setSelectedService] = useState<ContactServiceLabel | null>(null);
   const [copied, setCopied] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -52,6 +52,7 @@ export function ContactView({ email }: { email: string }) {
     register,
     handleSubmit,
     setError,
+    setFocus,
     reset,
     formState: { errors, isSubmitting },
   } = useForm<ContactFormValues>({
@@ -92,7 +93,6 @@ export function ContactView({ email }: { email: string }) {
       await navigator.clipboard.writeText(email);
       setCopied(true);
     } catch {
-      // Fallback: let the user copy from the visible pill link if clipboard is unavailable.
       setCopied(false);
     }
   }
@@ -110,12 +110,15 @@ export function ContactView({ email }: { email: string }) {
     });
 
     if (!parsed.success) {
+      let firstInvalid: "name" | "email" | "message" | null = null;
       for (const issue of parsed.error.issues) {
         const field = issue.path[0];
         if (field === "name" || field === "email" || field === "message") {
+          if (!firstInvalid) firstInvalid = field;
           setError(field, { type: "manual", message: issue.message });
         }
       }
+      if (firstInvalid) setFocus(firstInvalid);
       return;
     }
 
@@ -132,7 +135,7 @@ export function ContactView({ email }: { email: string }) {
     if (remainingMs > 0) {
       const secs = Math.ceil(remainingMs / 1000);
       setCooldownSeconds(secs);
-      setSubmitError(`Please wait ${secs}s before sending another message.`);
+      setSubmitError(`Please wait ${secs}s before sending another note.`);
       return;
     }
 
@@ -147,7 +150,7 @@ export function ContactView({ email }: { email: string }) {
     } catch {
       setSubmitError(
         email
-          ? "Couldn't send right now. Please try again or email directly below."
+          ? "Couldn't send right now. Please try again or email directly:"
           : "Couldn't send right now. Please try again in a moment.",
       );
     }
@@ -160,6 +163,7 @@ export function ContactView({ email }: { email: string }) {
     reset({ name: "", email: "", message: "", website: "" });
   }
 
+  const pageTitleId = `${idPrefix}-page-title`;
   const nameId = `${idPrefix}-name`;
   const emailId = `${idPrefix}-email`;
   const messageId = `${idPrefix}-message`;
@@ -172,26 +176,42 @@ export function ContactView({ email }: { email: string }) {
   return (
     <div className={styles.page}>
       <div className={styles.split}>
-        <section className={styles.intro} aria-labelledby={`${idPrefix}-page-title`}>
-          <h1 id={`${idPrefix}-page-title`} className={styles.title}>
+        <section className={styles.intro} aria-labelledby={pageTitleId}>
+          <h1 id={pageTitleId} className={styles.title}>
             Contact
           </h1>
+          <svg
+            className={styles.titleUnderline}
+            viewBox="0 0 180 14"
+            fill="none"
+            aria-hidden="true"
+          >
+            <path
+              d="M3 9 C42 4, 118 11, 175 5"
+              stroke="rgba(251,243,230,0.82)"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+            />
+          </svg>
+
           <p className={styles.lead}>
-            Video editing &amp; production for music videos, films, brands, and creators.
+            Editing &amp; production for music videos, films, and brands.
           </p>
 
           {email && (
             <div className={styles.emailRow}>
-              <a className={styles.emailPill} href={`mailto:${email}`}>
-                {email}
-              </a>
+              <div className={styles.emailSlipWrap}>
+                <a className={styles.emailSlip} href={`mailto:${email}`}>
+                  <span>{email}</span>
+                </a>
+                <span className={styles.emailLacePeek} aria-hidden="true" />
+              </div>
               <button
                 type="button"
                 className={styles.copyButton}
                 onClick={handleCopyEmail}
               >
-                {copied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
-                <span>{copied ? "Copied" : "Copy"}</span>
+                {copied ? "copied ✓" : "copy"}
               </button>
               <span className={styles.srOnly} role="status" aria-live="polite">
                 {copied ? "Email address copied to clipboard." : ""}
@@ -209,205 +229,238 @@ export function ContactView({ email }: { email: string }) {
                 <summary className={styles.faqSummary}>
                   <span>{item.question}</span>
                   <span className={styles.faqMarker} aria-hidden="true">
-                    <Plus size={16} />
+                    +
                   </span>
                 </summary>
                 <p className={styles.faqAnswer}>{item.answer}</p>
               </details>
             ))}
           </div>
+
+          <div className={styles.pointerNote} aria-hidden="true">
+            <span>write here</span>
+            <svg className={styles.pointerArrow} width="72" height="24" viewBox="0 0 72 24" fill="none">
+              <path
+                d="M3 16 C24 20, 44 13, 66 7 M57 3 C61 5, 65 6, 68 7 C64 11, 60 14, 58 19"
+                stroke="rgba(251,243,230,0.85)"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </div>
         </section>
 
-        <section className={styles.card} aria-labelledby={formHeadingId}>
-          {sentSummary ? (
-            <div className={styles.sentState} role="status" aria-live="polite">
-              <h2
-                id={formHeadingId}
-                ref={sentHeadingRef}
-                tabIndex={-1}
-                className={styles.sentHeading}
-              >
-                Message sent.
-              </h2>
-              <p className={styles.sentCopy}>
-                Thanks, {sentSummary.name}. Your{" "}
-                <strong>{sentSummary.projectType.toLowerCase()}</strong> note is in my inbox —
-                I&apos;ll reply within 1–2 business days.
-              </p>
-              <button
-                type="button"
-                className={styles.resetButton}
-                onClick={handleResetForm}
-              >
-                Send another message
-              </button>
-            </div>
-          ) : (
-            <>
-              <div className={styles.cardHeader}>
-                <h2 id={formHeadingId} className={styles.cardHeading}>
-                  Project inquiry
+        <div className={styles.sheetStack}>
+          <div className={styles.backingSheet} aria-hidden="true" />
+          <div className={styles.laceTrim} data-lace-trim aria-hidden="true" />
+
+          <section className={styles.sheet} aria-labelledby={formHeadingId}>
+            <div className={styles.stitchSeam} aria-hidden="true" />
+
+            {sentSummary ? (
+              <div className={styles.sentState} role="status" aria-live="polite">
+                <h2
+                  id={formHeadingId}
+                  ref={sentHeadingRef}
+                  tabIndex={-1}
+                  className={styles.sentSeal}
+                >
+                  sent ✓
                 </h2>
+                <p className={styles.sentCopy}>
+                  Thanks, {sentSummary.name} — your{" "}
+                  <strong>{sentSummary.projectType.toLowerCase()}</strong> note is in my inbox.
+                  I&apos;ll reply in 1–2 days.
+                </p>
+                <button
+                  type="button"
+                  className={styles.resetButton}
+                  onClick={handleResetForm}
+                >
+                  write another note →
+                </button>
               </div>
-
-              <form onSubmit={onSubmit} noValidate aria-labelledby={formHeadingId}>
-                <div className={styles.honeypot} aria-hidden="true">
-                  <label htmlFor={`${idPrefix}-website`}>Website</label>
-                  <input
-                    id={`${idPrefix}-website`}
-                    type="text"
-                    tabIndex={-1}
-                    autoComplete="off"
-                    {...register("website")}
-                  />
+            ) : (
+              <>
+                <div className={styles.sheetHeader}>
+                  <h2 id={formHeadingId} className={styles.sheetHeading}>
+                    Project inquiry
+                  </h2>
+                  <span className={styles.sheetReplyNote}>1–2 days</span>
                 </div>
 
-                <div className={styles.serviceGroup} role="group" aria-labelledby={serviceLabelId}>
-                  <div className={styles.serviceHeader}>
-                    <span id={serviceLabelId} className={styles.serviceLegend}>
-                      What are we making?
-                    </span>
-                    {selectedService ? (
-                      <button
-                        type="button"
-                        className={styles.clearButton}
-                        onClick={() => setSelectedService(null)}
-                      >
-                        Clear
-                      </button>
-                    ) : (
-                      <span className={styles.serviceOptional}>Optional</span>
-                    )}
-                  </div>
-                  <div className={styles.chips}>
-                    {CONTACT_SERVICES.map((service) => {
-                      const pressed = selectedService === service.label;
-                      return (
-                        <button
-                          key={service.id}
-                          type="button"
-                          className={styles.chip}
-                          aria-pressed={pressed}
-                          onClick={() => toggleService(service.label)}
-                        >
-                          {pressed && <Check size={13} aria-hidden="true" />}
-                          <span>{service.label}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div className={styles.fieldRow}>
-                  <div className={styles.field}>
-                    <label htmlFor={nameId}>Name</label>
+                <form onSubmit={onSubmit} noValidate aria-labelledby={formHeadingId}>
+                  <div className={styles.honeypot} aria-hidden="true">
+                    <label htmlFor={`${idPrefix}-website`}>Website</label>
                     <input
-                      id={nameId}
+                      id={`${idPrefix}-website`}
                       type="text"
-                      autoComplete="name"
-                      enterKeyHint="next"
-                      placeholder="Your name"
-                      required
-                      maxLength={100}
-                      aria-required="true"
-                      aria-invalid={errors.name ? "true" : "false"}
-                      aria-describedby={errors.name ? nameErrorId : undefined}
-                      {...register("name", {
-                        validate: (value) => {
-                          const result = contactSubmissionSchema.shape.name.safeParse(value);
-                          return result.success || result.error.issues[0]?.message || "Invalid name.";
-                        },
-                      })}
+                      tabIndex={-1}
+                      autoComplete="off"
+                      {...register("website")}
                     />
-                    {errors.name && (
-                      <p id={nameErrorId} className={styles.fieldError}>
-                        {errors.name.message}
-                      </p>
-                    )}
+                  </div>
+
+                  <div className={styles.serviceGroup} role="group" aria-labelledby={serviceLabelId}>
+                    <div className={styles.serviceHeader}>
+                      <span id={serviceLabelId} className={styles.serviceLegend}>
+                        What are we making?
+                      </span>
+                      {selectedService && (
+                        <button
+                          type="button"
+                          className={styles.clearButton}
+                          onClick={() => setSelectedService(null)}
+                        >
+                          clear
+                        </button>
+                      )}
+                    </div>
+                    <div className={styles.inkOptions}>
+                      {CONTACT_SERVICES.map((service) => {
+                        const pressed = selectedService === service.label;
+                        return (
+                          <button
+                            key={service.id}
+                            type="button"
+                            className={styles.inkOption}
+                            aria-pressed={pressed}
+                            onClick={() => toggleService(service.label)}
+                          >
+                            <span>{service.label}</span>
+                            <svg
+                              className={styles.penLoop}
+                              viewBox="0 0 120 40"
+                              preserveAspectRatio="none"
+                              aria-hidden="true"
+                            >
+                              <path d="M12,24 C6,9 48,2 86,5 C115,8 119,25 103,33 C82,41 24,38 9,29 C3,25 9,13 30,9" />
+                            </svg>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className={styles.fieldRow}>
+                    <div className={styles.field}>
+                      <label htmlFor={nameId}>Name</label>
+                      <div className={styles.penLine}>
+                        <input
+                          id={nameId}
+                          type="text"
+                          autoComplete="name"
+                          enterKeyHint="next"
+                          placeholder="Your name"
+                          required
+                          maxLength={100}
+                          aria-required="true"
+                          aria-invalid={errors.name ? "true" : "false"}
+                          aria-describedby={errors.name ? nameErrorId : undefined}
+                          {...register("name", {
+                            validate: (value) => {
+                              const result = contactSubmissionSchema.shape.name.safeParse(value);
+                              return result.success || result.error.issues[0]?.message || "Invalid name.";
+                            },
+                          })}
+                        />
+                      </div>
+                      {errors.name && (
+                        <p id={nameErrorId} className={styles.fieldError}>
+                          {errors.name.message}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className={styles.field}>
+                      <label htmlFor={emailId}>Email</label>
+                      <div className={styles.penLine}>
+                        <input
+                          id={emailId}
+                          type="email"
+                          autoComplete="email"
+                          autoCorrect="off"
+                          autoCapitalize="none"
+                          spellCheck={false}
+                          enterKeyHint="next"
+                          placeholder="you@example.com"
+                          required
+                          maxLength={254}
+                          aria-required="true"
+                          aria-invalid={errors.email ? "true" : "false"}
+                          aria-describedby={errors.email ? emailErrorId : undefined}
+                          {...register("email", {
+                            validate: (value) => {
+                              const result = contactSubmissionSchema.shape.email.safeParse(value);
+                              return result.success || result.error.issues[0]?.message || "Invalid email.";
+                            },
+                          })}
+                        />
+                      </div>
+                      {errors.email && (
+                        <p id={emailErrorId} className={styles.fieldError}>
+                          {errors.email.message}
+                        </p>
+                      )}
+                    </div>
                   </div>
 
                   <div className={styles.field}>
-                    <label htmlFor={emailId}>Email</label>
-                    <input
-                      id={emailId}
-                      type="email"
-                      autoComplete="email"
-                      autoCorrect="off"
-                      autoCapitalize="none"
-                      spellCheck={false}
-                      enterKeyHint="next"
-                      placeholder="you@example.com"
+                    <label htmlFor={messageId}>Message</label>
+                    <textarea
+                      id={messageId}
+                      placeholder={messagePlaceholderFor(selectedService)}
                       required
-                      maxLength={254}
+                      maxLength={3000}
                       aria-required="true"
-                      aria-invalid={errors.email ? "true" : "false"}
-                      aria-describedby={errors.email ? emailErrorId : undefined}
-                      {...register("email", {
+                      aria-invalid={errors.message ? "true" : "false"}
+                      aria-describedby={errors.message ? messageErrorId : undefined}
+                      {...register("message", {
                         validate: (value) => {
-                          const result = contactSubmissionSchema.shape.email.safeParse(value);
-                          return result.success || result.error.issues[0]?.message || "Invalid email.";
+                          const result = contactSubmissionSchema.shape.message.safeParse(value);
+                          return result.success || result.error.issues[0]?.message || "Invalid message.";
                         },
                       })}
                     />
-                    {errors.email && (
-                      <p id={emailErrorId} className={styles.fieldError}>
-                        {errors.email.message}
+                    {errors.message && (
+                      <p id={messageErrorId} className={styles.fieldError}>
+                        {errors.message.message}
                       </p>
                     )}
                   </div>
-                </div>
 
-                <div className={styles.field}>
-                  <label htmlFor={messageId}>Message</label>
-                  <textarea
-                    id={messageId}
-                    placeholder={messagePlaceholderFor(selectedService)}
-                    required
-                    maxLength={3000}
-                    aria-required="true"
-                    aria-invalid={errors.message ? "true" : "false"}
-                    aria-describedby={errors.message ? messageErrorId : undefined}
-                    {...register("message", {
-                      validate: (value) => {
-                        const result = contactSubmissionSchema.shape.message.safeParse(value);
-                        return result.success || result.error.issues[0]?.message || "Invalid message.";
-                      },
-                    })}
-                  />
-                  {errors.message && (
-                    <p id={messageErrorId} className={styles.fieldError}>
-                      {errors.message.message}
-                    </p>
+                  {submitError && (
+                    <div className={styles.alertBox} role="alert">
+                      {submitError}{" "}
+                      {email && <a href={`mailto:${email}`}>{email}</a>}
+                    </div>
                   )}
-                </div>
 
-                {submitError && (
-                  <div className={styles.alertBox} role="alert">
-                    {submitError}{" "}
-                    {email && (
-                      <a href={`mailto:${email}`}>{email}</a>
-                    )}
+                  <div className={styles.sheetFooter}>
+                    <button
+                      type="submit"
+                      className={styles.submitButton}
+                      disabled={isSubmitting || cooldownSeconds > 0}
+                      aria-busy={isSubmitting || undefined}
+                    >
+                      <span>
+                        {isSubmitting
+                          ? "Sending…"
+                          : cooldownSeconds > 0
+                            ? `Wait ${cooldownSeconds}s`
+                            : "Send note"}
+                      </span>
+                      <svg viewBox="0 0 160 52" preserveAspectRatio="none" aria-hidden="true">
+                        <path d="M8,14 C12,5 62,3 128,6 C152,7 156,22 151,38 C147,48 92,49 26,46 C6,45 4,29 8,14 Z" />
+                      </svg>
+                    </button>
                   </div>
-                )}
-
-                <div className={styles.cardFooter}>
-                  <button
-                    type="submit"
-                    className={styles.submitButton}
-                    disabled={isSubmitting || cooldownSeconds > 0}
-                    aria-busy={isSubmitting || undefined}
-                  >
-                    {isSubmitting
-                      ? "Sending…"
-                      : cooldownSeconds > 0
-                        ? `Wait ${cooldownSeconds}s`
-                        : "Send message"}
-                  </button>
-                </div>
-              </form>
-            </>
-          )}
-        </section>
+                </form>
+              </>
+            )}
+          </section>
+        </div>
       </div>
     </div>
   );

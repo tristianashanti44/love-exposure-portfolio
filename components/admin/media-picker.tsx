@@ -3,6 +3,7 @@
 import { CmsCloseButton } from "./close-button";
 import { ArrowLeft } from "lucide-react";
 import { useDeferredValue, useRef, useState } from "react";
+import { toast } from "sonner";
 import { LoadingIndicator } from "@/components/loading-indicator";
 import { Dialog, DialogContent, DialogDescription, DialogOverlay, DialogPortal, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { finishMedia, removeMedia, reserveMedia } from "@/lib/admin/media-actions";
@@ -55,6 +56,7 @@ export function MediaPicker({ choices, kind, value, onChange, label }: {
       : null);
     if (issue) {
       setError(issue);
+      toast.error(issue);
       return;
     }
     setBusy(true);
@@ -62,7 +64,9 @@ export function MediaPicker({ choices, kind, value, onChange, label }: {
     const result = await uploadMedia(file, { reserve: reserveMedia, finish: finishMedia, remove: removeMedia });
     setBusy(false);
     if (!result.id) {
-      setError("Upload failed. " + result.error + (result.cleanupId ? " Retry cleanup in the Media Library." : ""));
+      const errorText = "Upload failed. " + result.error + (result.cleanupId ? " Retry cleanup in the Media Library." : "");
+      setError(errorText);
+      toast.error(errorText);
       return;
     }
     const asset = {
@@ -71,6 +75,7 @@ export function MediaPicker({ choices, kind, value, onChange, label }: {
       media: { url: "/admin/media/file/" + kind + "/" + result.id, kind, alt: "" },
     };
     setAdded(previous => [asset, ...previous]);
+    toast.success("Media uploaded.");
     select(asset.value);
   }
 

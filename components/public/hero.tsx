@@ -18,9 +18,13 @@ export function Hero({ title, description, cta, backdrop, backdropStill, childre
     return () => media.removeEventListener('change', sync);
   }, []);
   useGSAP(() => {
-    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      gsap.from('.hero-content', { opacity: 0, y: 15, duration: .6 });
-    }
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const animateHero = () => {
+      gsap.fromTo('.hero-content', { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.55, ease: 'power2.out', clearProps: 'transform,opacity' });
+    };
+    animateHero();
+    window.addEventListener('love-exposure:entered', animateHero);
+    return () => window.removeEventListener('love-exposure:entered', animateHero);
   }, { scope: ref });
 
   const animated = backdrop?.kind === 'gif';
@@ -32,6 +36,11 @@ export function Hero({ title, description, cta, backdrop, backdropStill, childre
         {/* eslint-disable-next-line @next/next/no-img-element -- CMS backdrops can lack intrinsic dimensions. */}
         <img key={visibleMedia.url} className="fish" src={visibleMedia.url} alt={visibleMedia.alt} onLoad={() => setLoadedUrl(visibleMedia.url)} onError={event => { event.currentTarget.style.visibility = 'hidden'; setLoadedUrl(null); }} />
         {loadedUrl === visibleMedia.url && <div className="hero-scrim" />}
+      </div>}
+      {heroVisible && visibleMedia && loadedUrl === visibleMedia.url && <div className="home-backdrop-lower" data-backdrop-reversed aria-hidden="true">
+        {/* eslint-disable-next-line @next/next/no-img-element -- Reuses cached hero backdrop flipped horizontally for lower Works rows. */}
+        <img className="fish fish-reversed" src={visibleMedia.url} alt="" decoding="async" />
+        <div className="home-backdrop-scrim" />
       </div>}
       {heroVisible && <section className="hero" ref={ref}>
       <div className="hero-content">

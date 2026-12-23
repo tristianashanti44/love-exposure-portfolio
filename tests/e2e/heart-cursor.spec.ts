@@ -1,5 +1,11 @@
 import { test, expect } from '@playwright/test';
 
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    window.sessionStorage.setItem('love-exposure:entered', '1');
+  });
+});
+
 test('heart follows a mouse across the public background, links, and buttons', async ({ page }) => {
   await page.goto('/');
   const heart = page.locator('[data-heart-cursor]');

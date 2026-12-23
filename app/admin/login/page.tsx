@@ -1,4 +1,4 @@
-import { LoadingState } from "@/components/loading-indicator";
+import { AdminPageSkeleton } from "@/components/page-skeleton";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
@@ -13,5 +13,5 @@ async function Login() {
 }
 
 export default function LoginPage() {
-  return <Suspense fallback={<LoadingState label="Loading sign-in…" />}><Login /></Suspense>;
+  return <Suspense fallback={<AdminPageSkeleton variant="login" label="Loading sign-in…" />}><Login /></Suspense>;
 }

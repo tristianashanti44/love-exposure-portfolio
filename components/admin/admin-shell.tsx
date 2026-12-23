@@ -5,6 +5,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
+import { toast } from 'sonner';
 import { Dialog, DialogTrigger, DialogPortal, DialogOverlay, DialogContent, DialogTitle, DialogDescription, DialogClose } from '@/components/ui/dialog';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuPortal, DropdownMenuContent, DropdownMenuGroup, DropdownMenuLabel, DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { LayoutDashboard, FolderOpen, Images, Settings, Menu, ExternalLink, UserRound, ChevronDown, LogOut } from 'lucide-react';
@@ -53,6 +54,7 @@ export function AdminShell({ displayName, email, avatarUrl, signOut, children }:
     }).catch(() => {
       setSignOutError(true);
       setSigningOut(false);
+      toast.error('Could not log out. Try again.');
     });
   };
   return <div className={styles.shell}>

@@ -5,6 +5,7 @@ import { useGSAP } from '@gsap/react';
 import gsap from 'gsap';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { SoundToggle } from './sound-toggle';
 
 function Links({ close, worksHref }: { close?: () => void; worksHref: string }) {
   const path = usePathname();
@@ -63,6 +64,7 @@ export function PublicShell({ children, worksVisible }: { children: React.ReactN
         </div>
       )}
     </aside>
+    <SoundToggle inert={open} />
     <header className="mobile-header" inert={open}>
       <Link href="/" className="mobile-brand" aria-label="Love Exposure home"><Image src="/portfolio-assets/Logo.png" alt="" width={100} height={65} /></Link>
       <button ref={trigger} onClick={() => setOpen(true)} aria-expanded={open} aria-haspopup="dialog" aria-label="Menu"><span aria-hidden="true">&#9776;</span></button>

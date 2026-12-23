@@ -23,10 +23,12 @@ export type CategoryListItem = {
   displayOrder: number;
   projectCount: number;
   coverURL?: string | null;
+  fields?: CategoryFields;
 };
 
 const emptyCategory: CategoryFields = { name: "", slug: "", description: "", projectUrl: "", thumbnail: "", rollover: "", background: "", status: "draft" };
 type SaveCategory = (values: CategoryFields) => Promise<EditorResult<CategoryFields>>;
+type EditCategory = (id: string, values: CategoryFields) => Promise<EditorResult<CategoryFields>>;
 type RemoveCategory = (id: string, confirmation: string) => Promise<EditorResult<CategoryFields>>;
 
 type CategoryListProps = {
@@ -37,7 +39,7 @@ type CategoryListProps = {
   editId: string | null;
   editInitial: CategoryFields | null;
   editChoices: MediaChoice[];
-  edit?: SaveCategory;
+  edit?: EditCategory;
   reorder: (original: string[], ordered: string[]) => Promise<{ error?: string }>;
   setStatus: (id: string, status: "draft" | "published") => Promise<EditorResult<CategoryFields>>;
   remove: RemoveCategory;
@@ -53,15 +55,39 @@ export function CategoryList({ categories, choices, create, createOpen, editId, 
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [editorDirty, setEditorDirty] = useState(false);
   const [discardOpen, setDiscardOpen] = useState(false);
+  const [modalMode, setModalMode] = useState<{ type: "create" } | { type: "edit"; id: string } | null>(
+    createOpen ? { type: "create" } : editId ? { type: "edit", id: editId } : null,
+  );
   const [pending, start] = useTransition();
   const router = useRouter();
-  const editorOpen = createOpen || Boolean(editId);
-  const isNew = createOpen;
+  const editorOpen = modalMode !== null;
+  const isNew = modalMode?.type === "create";
+  const activeEditId = modalMode?.type === "edit" ? modalMode.id : null;
+
+  const openCreate = useCallback(() => {
+    setEditorDirty(false);
+    setModalMode({ type: "create" });
+    if (window.location.search !== "?create=1") {
+      window.history.replaceState(null, "", "/admin/categories?create=1");
+    }
+  }, []);
+
+  const openEdit = useCallback((id: string) => {
+    setEditorDirty(false);
+    setModalMode({ type: "edit", id });
+    const target = `?edit=${encodeURIComponent(id)}`;
+    if (window.location.search !== target) {
+      window.history.replaceState(null, "", `/admin/categories${target}`);
+    }
+  }, []);
 
   const closeEditor = useCallback(() => {
     setEditorDirty(false);
-    router.replace("/admin/categories", { scroll: false });
-  }, [router]);
+    setModalMode(null);
+    if (window.location.pathname !== "/admin/categories" || window.location.search) {
+      window.history.replaceState(null, "", "/admin/categories");
+    }
+  }, []);
   const requestEditorClose = useCallback((open: boolean) => {
     if (open) return;
     if (editorDirty) setDiscardOpen(true);
@@ -105,21 +131,30 @@ export function CategoryList({ categories, choices, create, createOpen, editId, 
     try {
       const result = await remove(deleteTarget.id, confirmation);
       if (result.error || result.errors) {
-        setDeleteError(result.error ?? Object.values(result.errors ?? {}).join(" "));
+        const message = result.error ?? Object.values(result.errors ?? {}).join(" ");
+        setDeleteError(message);
+        toast.error(message);
         return;
       }
       setDeleteTarget(null);
       toast.success("Category deleted.");
       router.refresh();
     } catch {
-      setDeleteError("Could not remove the category. Try again.");
+      const message = "Could not remove the category. Try again.";
+      setDeleteError(message);
+      toast.error(message);
     } finally {
       setDeleteBusy(false);
     }
   }
 
-  const editorInitial = isNew ? emptyCategory : editInitial;
-  const editorSave = isNew ? create : edit;
+  const activeEditItem = activeEditId ? categories.find((item) => item.id === activeEditId) : null;
+  const editorInitial = isNew ? emptyCategory : (activeEditItem?.fields ?? editInitial);
+  const editorSave = isNew
+    ? create
+    : activeEditId && edit
+      ? (values: CategoryFields) => edit(activeEditId, values)
+      : undefined;
   const editorChoices = isNew ? choices : editChoices;
 
   return <div className={styles.categoryPage}>
@@ -127,7 +162,7 @@ export function CategoryList({ categories, choices, create, createOpen, editId, 
       <div><p className={styles.eyebrow}>Portfolio structure</p><h1>Categories</h1><p>Organize the work that appears in the public portfolio.</p></div>
       <div className={styles.categoryHeadingActions}>
         <CategoryOrder categories={categories} save={reorder} />
-        <Link className={styles.primaryButton} href="/admin/categories?create=1">Add category</Link>
+        <button type="button" className={styles.primaryButton} onClick={openCreate}>Add category</button>
       </div>
     </header>
     <div className={styles.categoryToolbar}>
@@ -135,7 +170,7 @@ export function CategoryList({ categories, choices, create, createOpen, editId, 
       <label className={styles.categoryToolbarControl}>Status<select value={filter} onChange={(event) => setFilter(event.target.value as typeof filter)}><option value="all">All statuses</option><option value="draft">Draft</option><option value="published">Published</option></select></label>
       {(normalizedQuery || filter !== "all") && <button type="button" className={styles.secondaryButton} onClick={() => { setQuery(""); setFilter("all"); }}>Clear filters</button>}
     </div>
-    {categories.length === 0 ? <div className={styles.categoryEmpty}><h2>No categories yet</h2><p>Add a category to start organizing projects.</p><Link className={styles.primaryButton} href="/admin/categories?create=1">Add category</Link></div> : filtered.length === 0 ? <div className={styles.categoryEmpty}><h2>No categories match these filters</h2><p>Try another name, slug, or publication status.</p><button type="button" className={styles.secondaryButton} onClick={() => { setQuery(""); setFilter("all"); }}>Clear filters</button></div> : <ul className={styles.categoryGrid}>
+    {categories.length === 0 ? <div className={styles.categoryEmpty}><h2>No categories yet</h2><p>Add a category to start organizing projects.</p><button type="button" className={styles.primaryButton} onClick={openCreate}>Add category</button></div> : filtered.length === 0 ? <div className={styles.categoryEmpty}><h2>No categories match these filters</h2><p>Try another name, slug, or publication status.</p><button type="button" className={styles.secondaryButton} onClick={() => { setQuery(""); setFilter("all"); }}>Clear filters</button></div> : <ul className={styles.categoryGrid}>
       {filtered.map((item) => {
         const itemPending = pending && pendingId === item.id;
         const countLabel = `${item.projectCount} ${item.projectCount === 1 ? "project" : "projects"}`;
@@ -147,7 +182,7 @@ export function CategoryList({ categories, choices, create, createOpen, editId, 
           </Link>
           <div className={styles.categoryCardActions}>
             <Link className={styles.ghostButton} href={`/admin/categories/${item.id}/projects`} aria-label={`View ${item.name}`} title="View projects"><Eye size={16} aria-hidden="true" />View</Link>
-            <Link className={styles.ghostButton} href={`/admin/categories?edit=${item.id}`} aria-label={`Edit ${item.name}`} title="Edit category"><Pencil size={16} aria-hidden="true" />Edit</Link>
+            <button type="button" className={styles.ghostButton} onClick={() => openEdit(item.id)} aria-label={`Edit ${item.name}`} title="Edit category"><Pencil size={16} aria-hidden="true" />Edit</button>
             <button type="button" className={styles.ghostButton} onClick={() => openDelete(item)} disabled={itemPending || deleteBusy} aria-label={`Delete ${item.name}`} title="Delete category"><Trash2 size={16} aria-hidden="true" />Delete</button>
           </div>
           <button type="button" className={`${styles.primaryButton} ${styles.categoryPublish}`} disabled={itemPending} onClick={() => run(item.id, () => setStatus(item.id, item.status === "draft" ? "published" : "draft"), item.status === "draft" ? "Category published." : "Category unpublished.")}>{itemPending ? <LoadingIndicator>Updating…</LoadingIndicator> : item.status === "draft" ? "Publish" : "Unpublish"}</button>

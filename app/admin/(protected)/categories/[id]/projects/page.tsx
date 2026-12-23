@@ -31,5 +31,5 @@ export default async function Projects({ params, searchParams }: { params: Promi
     status: row.publication_status === "published" ? "published" : "draft",
   }));
   const nextOrder = projects.reduce((highest, project) => Math.max(highest, project.displayOrder), -1) + 1;
-  return <ProjectList category={category} projects={projects} createOpen={query.create === "1"} editId={editId} editInitial={editor?.initial ?? null} create={saveProject.bind(null, id, null)} edit={editId ? saveProject.bind(null, id, editId) : undefined} remove={removeProject.bind(null, id)} nextOrder={nextOrder} />;
+  return <ProjectList category={category} projects={projects} createOpen={query.create === "1"} editId={editId} editInitial={editor?.initial ?? null} create={saveProject.bind(null, id, null)} edit={saveProject.bind(null, id)} remove={removeProject.bind(null, id)} nextOrder={nextOrder} />;
 }

@@ -231,15 +231,30 @@ export async function readPublicCategory(client: PublicSupabase, slug: string): 
     : detail;
   if (error) throw readError("Unable to load the public category.", error);
   if (!data || !data.id) return null;
-  const { data: projects, error: projectError } = await client.from("projects")
-    .select(publicProjectsProjection)
-    .eq("category_id", data.id)
-    .order("display_order")
-    .order("created_at", { ascending: true })
-    .order("id", { ascending: true });
-  if (projectError) throw readError("Unable to load the public projects.", projectError);
+  const [projectsResult, allCategoriesResult] = await Promise.all([
+    client.from("projects")
+      .select(publicProjectsProjection)
+      .eq("category_id", data.id)
+      .order("display_order")
+      .order("created_at", { ascending: true })
+      .order("id", { ascending: true }),
+    client.from("public_categories")
+      .select("name,slug")
+      .order("display_order", { ascending: true }),
+  ]);
+  if (projectsResult.error) throw readError("Unable to load the public projects.", projectsResult.error);
+  const allCategories = ((allCategoriesResult.data ?? []) as Array<{ name: string | null; slug: string | null }>)
+    .filter((item): item is { name: string; slug: string } => Boolean(item.name && item.slug));
+  const currentIndex = allCategories.findIndex((item) => item.slug === slug);
+  const prev = currentIndex > 0 ? allCategories[currentIndex - 1] : null;
+  const next = currentIndex >= 0 && currentIndex < allCategories.length - 1 ? allCategories[currentIndex + 1] : null;
   const background = publicMedia(detail.data?.background_local_path ?? null, detail.data?.background_media_id ?? null, "gif", "image/gif", "");
-  return { ...mapPublicCategory(data as PublishedCategoryRow), background, projects: (projects ?? []).map((project) => mapPublicProject(project as PublishedProjectRow)) };
+  return {
+    ...mapPublicCategory(data as PublishedCategoryRow),
+    background,
+    projects: (projectsResult.data ?? []).map((project) => mapPublicProject(project as PublishedProjectRow)),
+    navigation: { prev, next, all: allCategories },
+  };
 }
 
 export async function readPublicProject(client: PublicSupabase, slug: string, projectId: string) {
@@ -250,14 +265,31 @@ export async function readPublicProject(client: PublicSupabase, slug: string, pr
     .maybeSingle();
   if (categoryError) throw readError("Unable to load the public category.", categoryError);
   if (!category || !category.id) return null;
-  const { data: project, error: projectError } = await client.from("projects")
-    .select(publicProjectsProjection)
-    .eq("id", projectId)
-    .eq("category_id", category.id)
-    .maybeSingle();
+  const [{ data: project, error: projectError }, { data: siblings }] = await Promise.all([
+    client.from("projects")
+      .select(publicProjectsProjection)
+      .eq("id", projectId)
+      .eq("category_id", category.id)
+      .maybeSingle(),
+    client.from("projects")
+      .select("id,title")
+      .eq("category_id", category.id)
+      .order("display_order")
+      .order("created_at", { ascending: true })
+      .order("id", { ascending: true }),
+  ]);
   if (projectError) throw readError("Unable to load the public project.", projectError);
   if (!project) return null;
-  return { category: mapPublicCategory(category as PublishedCategoryRow), project: mapPublicProject(project as PublishedProjectRow) };
+  const siblingList = (siblings ?? []) as Array<{ id: string; title: string }>;
+  const idx = siblingList.findIndex((item) => item.id === projectId);
+  const prevProject = idx > 0 ? siblingList[idx - 1] : null;
+  const nextProject = idx >= 0 && idx < siblingList.length - 1 ? siblingList[idx + 1] : null;
+  return {
+    category: mapPublicCategory(category as PublishedCategoryRow),
+    project: mapPublicProject(project as PublishedProjectRow),
+    prevProject,
+    nextProject,
+  };
 }
 
 async function cachedPublicHomepage() {

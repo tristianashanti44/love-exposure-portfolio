@@ -2,6 +2,7 @@
 
 import { useRef, useState, useTransition } from "react";
 import { ArrowDown, ArrowUp, GripVertical, Plus, Trash2 } from "lucide-react";
+import { toast } from "sonner";
 import { LoadingIndicator } from "@/components/loading-indicator";
 import { AboutProfileView } from "@/components/public/about-profile";
 import { aboutPortrait, type AboutProfile } from "@/lib/portfolio/about";
@@ -57,9 +58,14 @@ export function AboutEditor({ initial, initialPortraitId, choices, save }: {
     start(async () => {
       try {
         const result = await save({ profile: { ...profile, socials }, portraitId, publish });
-        setMessage({ error: Boolean(result.error), text: result.error ?? (publish ? "About page published." : "Draft saved.") });
+        const text = result.error ?? (publish ? "About page published." : "Draft saved.");
+        setMessage({ error: Boolean(result.error), text });
+        if (result.error) toast.error(text);
+        else toast.success(text);
       } catch {
-        setMessage({ error: true, text: "The About page could not be saved. Try again." });
+        const text = "The About page could not be saved. Try again.";
+        setMessage({ error: true, text });
+        toast.error(text);
       }
     });
   }

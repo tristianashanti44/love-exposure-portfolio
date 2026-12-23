@@ -4,6 +4,7 @@ import { LoadingIndicator } from "@/components/loading-indicator";
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { Dialog, DialogDescription, DialogTitle, DialogContent, DialogOverlay, DialogPortal } from "@/components/ui/dialog";
 import { uploadMedia, type MediaUploadActions } from "./upload-media";
 import { mediaFileError } from "@/lib/portfolio/media";
@@ -55,7 +56,9 @@ export function MediaLibrary({ choices, uploads, reserve, finish, remove, update
   async function upload() {
     const issue = mediaFileError(file);
     if (issue || !file) {
-      setMessage(issue ?? "Choose a file first.");
+      const errorText = issue ?? "Choose a file first.";
+      setMessage(errorText);
+      toast.error(errorText);
       return;
     }
     setOperation("upload");
@@ -64,13 +67,16 @@ export function MediaLibrary({ choices, uploads, reserve, finish, remove, update
     setOperation(null);
     if (result.error) {
       if (result.cleanupId) setCleanupId(result.cleanupId);
-      setMessage("Upload failed. " + result.error);
+      const errorText = "Upload failed. " + result.error;
+      setMessage(errorText);
+      toast.error(errorText);
       return;
     }
     setFile(null);
     if (inputRef.current) inputRef.current.value = "";
     setCleanupId(null);
     setMessage("Upload complete.");
+    toast.success("Upload complete.");
     router.refresh();
   }
 
@@ -80,14 +86,19 @@ export function MediaLibrary({ choices, uploads, reserve, finish, remove, update
     try {
       const result = await remove(removeId);
       if (result.error) {
-        setMessage("Could not remove this upload. It may be in use; try again.");
+        const errorText = "Could not remove this upload. It may be in use; try again.";
+        setMessage(errorText);
+        toast.error(errorText);
         return;
       }
       setRemoveId(null);
       setMessage("Upload removed.");
+      toast.success("Upload removed.");
       router.refresh();
     } catch {
-      setMessage("Could not remove this upload. Please try again.");
+      const errorText = "Could not remove this upload. Please try again.";
+      setMessage(errorText);
+      toast.error(errorText);
     } finally {
       setOperation(null);
     }
@@ -98,14 +109,18 @@ export function MediaLibrary({ choices, uploads, reserve, finish, remove, update
     setOperation("cleanup");
     try {
       const result = await remove(cleanupId);
-      if (result.error) setMessage("Cleanup failed. Please retry.");
-      else {
+      if (result.error) {
+        setMessage("Cleanup failed. Please retry.");
+        toast.error("Cleanup failed. Please retry.");
+      } else {
         setCleanupId(null);
         setMessage("Cleanup complete.");
+        toast.success("Cleanup complete.");
         router.refresh();
       }
     } catch {
       setMessage("Cleanup failed. Please retry.");
+      toast.error("Cleanup failed. Please retry.");
     } finally {
       setOperation(null);
     }
@@ -148,5 +163,5 @@ function UploadCard({ item, disabled, remove, updateAlt }: { item: MediaUpload; 
   const [saving, setSaving] = useState(false);
   const stateLabel = item.state === "cleanup_pending" ? "Cleanup pending" : item.state === "failed" ? "Failed" : item.state === "ready" ? "Ready" : "Uploading";
   // eslint-disable-next-line @next/next/no-img-element -- Private previews require the browser session.
-  return <article className={styles.assetCard}>{item.choice ? <img src={item.choice.media.url} alt={item.choice.media.alt} /> : <div className={styles.assetPlaceholder}>Preview unavailable</div>}<div className={styles.assetMeta}><strong>{item.filename}</strong><span>Status: {stateLabel}</span></div>{item.state === "ready" && <form className={styles.altForm} onSubmit={async (event) => { event.preventDefault(); setSaving(true); try { const result = await updateAlt(item.id, alt); setStatus(result.error ? "Could not save. Try again." : "Alt text saved."); } catch { setStatus("Could not save. Try again."); } finally { setSaving(false); } }}><label>Alt text<input value={alt} onChange={(event) => setAlt(event.target.value)} /></label><button disabled={disabled || saving} type="submit">{saving ? <LoadingIndicator>Saving…</LoadingIndicator> : "Save alt text"}</button></form>}<button type="button" disabled={disabled || saving} onClick={remove}>{item.state === "cleanup_pending" || item.state === "failed" ? "Retry removal" : "Remove"}</button><p className={styles.status} role="status">{status}</p></article>;
+  return <article className={styles.assetCard}>{item.choice ? <img src={item.choice.media.url} alt={item.choice.media.alt} /> : <div className={styles.assetPlaceholder}>Preview unavailable</div>}<div className={styles.assetMeta}><strong>{item.filename}</strong><span>Status: {stateLabel}</span></div>{item.state === "ready" && <form className={styles.altForm} onSubmit={async (event) => { event.preventDefault(); setSaving(true); try { const result = await updateAlt(item.id, alt); if (result.error) { setStatus("Could not save. Try again."); toast.error(result.error); } else { setStatus("Alt text saved."); toast.success("Alt text saved."); } } catch { setStatus("Could not save. Try again."); toast.error("Could not save alt text. Try again."); } finally { setSaving(false); } }}><label>Alt text<input value={alt} onChange={(event) => setAlt(event.target.value)} /></label><button disabled={disabled || saving} type="submit">{saving ? <LoadingIndicator>Saving…</LoadingIndicator> : "Save alt text"}</button></form>}<button type="button" disabled={disabled || saving} onClick={remove}>{item.state === "cleanup_pending" || item.state === "failed" ? "Retry removal" : "Remove"}</button><p className={styles.status} role="status">{status}</p></article>;
 }

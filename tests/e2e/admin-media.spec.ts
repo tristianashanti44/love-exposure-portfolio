@@ -24,10 +24,12 @@ test("admin uploads, edits and removes a still with private preview", async ({ p
     await file.setInputFiles({ name: invalidFilename, mimeType: "image/png", buffer: Buffer.from("Invalid image") });
     await page.getByRole("button", { name: "Upload", exact: true }).click();
     await expect(page.getByRole("status").filter({ hasText: "Upload failed" })).toBeVisible({ timeout: 20_000 });
+    await expect(page.locator("[data-sonner-toast]").filter({ hasText: "Upload failed" }).first()).toBeVisible();
     const logo = await import("node:fs/promises").then((fs) => fs.readFile(resolve("public/portfolio-assets/Logo.png")));
     await file.setInputFiles({ name: filename, mimeType: "image/png", buffer: logo });
     await page.getByRole("button", { name: "Upload", exact: true }).click();
     await expect(page.getByRole("status").filter({ hasText: "Upload complete" })).toBeVisible({ timeout: 20_000 });
+    await expect(page.locator("[data-sonner-toast]").filter({ hasText: "Upload complete." }).first()).toBeVisible();
     const upload = page.getByRole("region", { name: "Uploads", exact: true }).getByRole("article").filter({ has: page.getByText(filename, { exact: true }) });
     await expect(upload).toContainText("Ready");
     const src = await upload.locator("img").getAttribute("src");
@@ -39,6 +41,7 @@ test("admin uploads, edits and removes a still with private preview", async ({ p
     await upload.getByLabel("Alt text").fill("Local test image");
     await upload.getByRole("button", { name: "Save alt text" }).click();
     await expect(upload).toContainText("Alt text saved.");
+    await expect(page.locator("[data-sonner-toast]").filter({ hasText: "Alt text saved." }).first()).toBeVisible();
 
     await page.goto("/admin/categories/new");
     const editor = page.getByRole("dialog", { name: "Add category", exact: true });
@@ -83,13 +86,14 @@ test("admin uploads, edits and removes a still with private preview", async ({ p
     await row.getByRole("button", { name: `Delete ${categoryName}` }).click();
     const categoryDelete = page.getByRole("dialog");
     await categoryDelete.getByRole("textbox").fill(categoryName);
-    await categoryDelete.getByRole("button", { name: "Delete category" }).click();
+    await categoryDelete.getByRole("button", { name: "Delete category", exact: true }).click();
     await expect(row).toHaveCount(0);
     await page.goto("/admin/media");
 
     await upload.getByRole("button", { name: "Remove", exact: true }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Remove", exact: true }).click();
     await expect(upload).toHaveCount(0);
+    await expect(page.locator("[data-sonner-toast]").filter({ hasText: "Upload removed." }).first()).toBeVisible();
   } finally {
     await account.client.from("categories").delete().eq("name", categoryName);
     const { data } = await account.client.from("media_assets").select("id,bucket_id").in("original_filename", [filename, invalidFilename, inlineFilename]);

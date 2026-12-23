@@ -1,93 +1,94 @@
 "use client";
 
 import { LoadingIndicator } from "@/components/loading-indicator";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 
-type YouTubePlayerInstance = { destroy: () => void };
-type YouTubePlayerOptions = {
-  videoId: string;
-  playerVars: { rel: 0; playsinline: 1 };
-  events: { onReady: () => void; onError: () => void };
-};
-type YouTubeApi = { Player: new (element: HTMLElement, options: YouTubePlayerOptions) => YouTubePlayerInstance };
+let preconnected = false;
 
-declare global {
-  interface Window {
-    YT?: YouTubeApi;
-    onYouTubeIframeAPIReady?: () => void;
+function warmYouTubeConnections() {
+  if (preconnected || typeof document === "undefined") return;
+  preconnected = true;
+  for (const href of ["https://www.youtube-nocookie.com", "https://i.ytimg.com"]) {
+    if (document.querySelector(`link[rel="preconnect"][href="${href}"]`)) continue;
+    const link = document.createElement("link");
+    link.rel = "preconnect";
+    link.href = href;
+    document.head.appendChild(link);
   }
 }
 
-let apiPromise: Promise<void> | null = null;
+export function YouTubePlayer({
+  videoId,
+  title,
+  showLoading = true,
+}: {
+  videoId: string;
+  title: string;
+  showLoading?: boolean;
+}) {
+  const [activatedFor, setActivatedFor] = useState<string | null>(null);
+  const [loadedFor, setLoadedFor] = useState<string | null>(null);
+  const [fallbackFor, setFallbackFor] = useState<string | null>(null);
 
-function loadYouTubeApi() {
-  if (typeof window === "undefined") return Promise.reject(new Error("YouTube is only available in the browser."));
-  if (window.YT?.Player) return Promise.resolve();
-  if (apiPromise) return apiPromise;
+  const isActivated = activatedFor === videoId;
+  const isLoaded = loadedFor === videoId;
+  const useFallbackPoster = fallbackFor === videoId;
+  const posterUrl = useFallbackPoster
+    ? `https://i.ytimg.com/vi/${videoId}/mqdefault.jpg`
+    : `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
 
-  apiPromise = new Promise<void>((resolve, reject) => {
-    const timeout = window.setTimeout(() => reject(new Error("YouTube preview timed out.")), 10_000);
-    const previousReady = window.onYouTubeIframeAPIReady;
-    window.onYouTubeIframeAPIReady = () => {
-      previousReady?.();
-      window.clearTimeout(timeout);
-      resolve();
-    };
-    const existing = document.querySelector<HTMLScriptElement>('script[src="https://www.youtube.com/iframe_api"]');
-    if (existing) return;
-    const script = document.createElement("script");
-    script.src = "https://www.youtube.com/iframe_api";
-    script.async = true;
-    script.onerror = () => {
-      window.clearTimeout(timeout);
-      reject(new Error("YouTube preview could not load."));
-    };
-    document.head.appendChild(script);
-  });
-  return apiPromise;
-}
+  const embedUrl = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}?autoplay=1&rel=0&playsinline=1`;
 
-export function YouTubePlayer({ videoId, title, showLoading = false }: { videoId: string; title: string; showLoading?: boolean }) {
-  const frameRef = useRef<HTMLDivElement>(null);
-  const playerRef = useRef<YouTubePlayerInstance | null>(null);
-  const [playerState, setPlayerState] = useState<{ videoId: string; status: "loading" | "ready" | "error" }>({ videoId, status: "loading" });
-  const status = playerState.videoId === videoId ? playerState.status : "loading";
-
-  useEffect(() => {
-    let cancelled = false;
-    void loadYouTubeApi().then(() => {
-      if (cancelled || !frameRef.current || !window.YT?.Player) return;
-      playerRef.current?.destroy();
-      const decorateFrame = () => {
-        const iframe = frameRef.current?.querySelector("iframe");
-        if (iframe) {
-          iframe.title = title;
-          iframe.loading = "lazy";
-        }
-      };
-      const mount = document.createElement("div");
-      frameRef.current.replaceChildren(mount);
-      playerRef.current = new window.YT.Player(mount, {
-        videoId,
-        playerVars: { rel: 0, playsinline: 1 },
-        events: {
-          onReady: () => { decorateFrame(); if (!cancelled) setPlayerState({ videoId, status: "ready" }); },
-          onError: () => { decorateFrame(); if (!cancelled) setPlayerState({ videoId, status: "error" }); },
-        },
-      });
-    }).catch(() => {
-      if (!cancelled) setPlayerState({ videoId, status: "error" });
-    });
-    return () => {
-      cancelled = true;
-      playerRef.current?.destroy();
-      playerRef.current = null;
-    };
-  }, [title, videoId]);
-
-  return <div className="youtube-player" aria-label={`${title} video preview`}>
-    <div ref={frameRef} className="youtube-player-frame" />
-    {showLoading && status === "loading" && <p className="youtube-player-message" role="status"><LoadingIndicator>Loading preview…</LoadingIndicator></p>}
-    {status === "error" && <p className="youtube-player-message" role="alert">Preview unavailable here. Use Watch on YouTube below.</p>}
-  </div>;
+  return (
+    <div className="youtube-player" aria-label={`${title} video preview`}>
+      {isActivated ? (
+        <div className="youtube-player-frame">
+          <iframe
+            src={embedUrl}
+            title={title}
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            referrerPolicy="strict-origin-when-cross-origin"
+            allowFullScreen
+            onLoad={() => setLoadedFor(videoId)}
+          />
+          {showLoading && !isLoaded && (
+            <p className="youtube-player-message" role="status">
+              <LoadingIndicator>Loading video…</LoadingIndicator>
+            </p>
+          )}
+        </div>
+      ) : (
+        <button
+          type="button"
+          className="youtube-facade"
+          aria-label={`Play ${title}`}
+          onPointerEnter={warmYouTubeConnections}
+          onFocus={warmYouTubeConnections}
+          onClick={() => {
+            warmYouTubeConnections();
+            setActivatedFor(videoId);
+          }}
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element -- External YouTube poster thumbnails load directly from i.ytimg.com. */}
+          <img
+            className="youtube-poster"
+            src={posterUrl}
+            alt=""
+            width={480}
+            height={360}
+            loading="lazy"
+            decoding="async"
+            onError={() => {
+              if (!useFallbackPoster) setFallbackFor(videoId);
+            }}
+          />
+          <span className="youtube-play-badge" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path d="M8 5.14v13.72a1 1 0 0 0 1.52.85l11.02-6.86a1 1 0 0 0 0-1.7L9.52 4.29A1 1 0 0 0 8 5.14Z" />
+            </svg>
+          </span>
+        </button>
+      )}
+    </div>
+  );
 }

@@ -28,6 +28,7 @@ export type ProjectListItem = {
 };
 
 type SaveProject = (values: ProjectFields) => Promise<EditorResult<ProjectFields>>;
+type EditProject = (projectId: string, values: ProjectFields) => Promise<EditorResult<ProjectFields>>;
 
 type ProjectListProps = {
   category: { id: string; name: string; slug: string };
@@ -36,7 +37,7 @@ type ProjectListProps = {
   editId: string | null;
   editInitial: ProjectFields | null;
   create: SaveProject;
-  edit?: SaveProject;
+  edit?: EditProject;
   remove: (projectId: string) => Promise<EditorResult<ProjectFields>>;
   nextOrder: number;
 };
@@ -51,18 +52,61 @@ export function ProjectList({ category, projects, createOpen, editId, editInitia
   const [deleteError, setDeleteError] = useState("");
   const [editorDirty, setEditorDirty] = useState(false);
   const [discardOpen, setDiscardOpen] = useState(false);
+  const [modalMode, setModalMode] = useState<{ type: "create" } | { type: "edit"; id: string } | null>(
+    createOpen ? { type: "create" } : editId ? { type: "edit", id: editId } : null,
+  );
   const router = useRouter();
-  const editorOpen = createOpen || Boolean(editId);
-  const isNew = createOpen;
+  const editorOpen = modalMode !== null;
+  const isNew = modalMode?.type === "create";
+  const activeEditId = modalMode?.type === "edit" ? modalMode.id : null;
   const normalizedQuery = query.trim().toLowerCase();
   const filtered = projects.filter((project) => (!normalizedQuery || project.title.toLowerCase().includes(normalizedQuery)) && (filter === "all" || project.status === filter));
-  const editorInitial = isNew ? { title: "", youtubeUrl: "", description: "", contribution: "", year: "", credits: "", displayOrder: String(nextOrder), status: "draft" as const } : editInitial;
-  const editorSave = isNew ? create : edit;
+  const activeEditItem = activeEditId ? projects.find((project) => project.id === activeEditId) : null;
+  const editorInitial = isNew
+    ? { title: "", youtubeUrl: "", description: "", contribution: "", year: "", credits: "", displayOrder: String(nextOrder), status: "draft" as const }
+    : activeEditItem
+      ? {
+          title: activeEditItem.title,
+          youtubeUrl: activeEditItem.youtubeUrl,
+          description: activeEditItem.description,
+          contribution: activeEditItem.contribution,
+          year: activeEditItem.year ? String(activeEditItem.year) : "",
+          credits: activeEditItem.credits,
+          displayOrder: String(activeEditItem.displayOrder),
+          status: activeEditItem.status,
+        }
+      : editInitial;
+  const editorSave = isNew
+    ? create
+    : activeEditId && edit
+      ? (values: ProjectFields) => edit(activeEditId, values)
+      : undefined;
+
+  const openCreate = useCallback(() => {
+    setEditorDirty(false);
+    setModalMode({ type: "create" });
+    if (window.location.search !== "?create=1") {
+      window.history.replaceState(null, "", `/admin/categories/${category.id}/projects?create=1`);
+    }
+  }, [category.id]);
+
+  const openEdit = useCallback((projectId: string) => {
+    setEditorDirty(false);
+    setModalMode({ type: "edit", id: projectId });
+    const target = `?edit=${encodeURIComponent(projectId)}`;
+    if (window.location.search !== target) {
+      window.history.replaceState(null, "", `/admin/categories/${category.id}/projects${target}`);
+    }
+  }, [category.id]);
 
   const closeEditor = useCallback(() => {
     setEditorDirty(false);
-    router.replace(`/admin/categories/${category.id}/projects`, { scroll: false });
-  }, [category.id, router]);
+    setModalMode(null);
+    const base = `/admin/categories/${category.id}/projects`;
+    if (window.location.pathname !== base || window.location.search) {
+      window.history.replaceState(null, "", base);
+    }
+  }, [category.id]);
   const requestEditorClose = useCallback((open: boolean) => {
     if (open) return;
     if (editorDirty) setDiscardOpen(true);
@@ -75,14 +119,18 @@ export function ProjectList({ category, projects, createOpen, editId, editInitia
     try {
       const result = await remove(deleteTarget.id);
       if (result.error || result.errors) {
-        setDeleteError(result.error ?? Object.values(result.errors ?? {}).join(" "));
+        const message = result.error ?? Object.values(result.errors ?? {}).join(" ");
+        setDeleteError(message);
+        toast.error(message);
         return;
       }
       setDeleteTarget(null);
       toast.success("Project deleted.");
       router.refresh();
     } catch {
-      setDeleteError("Could not delete the project. Try again.");
+      const message = "Could not delete the project. Try again.";
+      setDeleteError(message);
+      toast.error(message);
     } finally {
       setDeleteBusy(false);
     }
@@ -91,19 +139,19 @@ export function ProjectList({ category, projects, createOpen, editId, editInitia
   return <div className={styles.projectPage}>
     <header className={`${styles.pageHeading} ${styles.categoryHeading}`}>
       <div><Link className={styles.backLink} href="/admin/categories"><ArrowLeft size={16} aria-hidden="true" />Back to Categories</Link><p className={styles.eyebrow}>Category projects</p><h1>{category.name}</h1><p>{projects.length} {projects.length === 1 ? "project" : "projects"}, including drafts.</p></div>
-      <Link className={styles.primaryButton} href={`/admin/categories/${category.id}/projects?create=1`}><Plus size={17} aria-hidden="true" />Add project</Link>
+      <button type="button" className={styles.primaryButton} onClick={openCreate}><Plus size={17} aria-hidden="true" />Add project</button>
     </header>
     <div className={styles.categoryToolbar}>
       <label className={styles.categoryToolbarControl}>Search projects<input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search by title" /></label>
       <label className={styles.categoryToolbarControl}>Status<select value={filter} onChange={(event) => setFilter(event.target.value as typeof filter)}><option value="all">All statuses</option><option value="draft">Draft</option><option value="published">Published</option></select></label>
       {(normalizedQuery || filter !== "all") && <button type="button" className={styles.secondaryButton} onClick={() => { setQuery(""); setFilter("all"); }}>Clear filters</button>}
     </div>
-    {projects.length === 0 ? <div className={styles.categoryEmpty}><h2>No projects yet</h2><p>Add a YouTube project to this category.</p><Link className={styles.primaryButton} href={`/admin/categories/${category.id}/projects?create=1`}>Add project</Link></div> : filtered.length === 0 ? <div className={styles.categoryEmpty}><h2>No projects match these filters</h2><p>Try another title or publication status.</p><button type="button" className={styles.secondaryButton} onClick={() => { setQuery(""); setFilter("all"); }}>Clear filters</button></div> : <ul className={styles.projectGrid}>
+    {projects.length === 0 ? <div className={styles.categoryEmpty}><h2>No projects yet</h2><p>Add a YouTube project to this category.</p><button type="button" className={styles.primaryButton} onClick={openCreate}>Add project</button></div> : filtered.length === 0 ? <div className={styles.categoryEmpty}><h2>No projects match these filters</h2><p>Try another title or publication status.</p><button type="button" className={styles.secondaryButton} onClick={() => { setQuery(""); setFilter("all"); }}>Clear filters</button></div> : <ul className={styles.projectGrid}>
       {filtered.map((project) => <li key={project.id} className={styles.projectCard}>
         {/* eslint-disable-next-line @next/next/no-img-element -- YouTube serves the preset thumbnail directly. */}
         <img className={styles.projectThumbnail} src={`https://img.youtube.com/vi/${project.youtubeVideoId}/hqdefault.jpg`} alt="" />
         <div className={styles.projectCardBody}><div className={styles.categoryCardTitle}><h2>{project.title}</h2><span className={project.status === "published" ? styles.publishedBadge : styles.draftBadge}>{project.status === "published" ? "Published" : "Draft"}</span></div>{project.year && <p className={styles.categorySlug}>{project.year}</p>}<p className={styles.categorySlug}>Order {project.displayOrder}</p></div>
-        <div className={styles.projectCardActions}><button type="button" className={styles.ghostButton} aria-haspopup="dialog" onClick={event => { previewTrigger.current = event.currentTarget; setPreview(project); }} aria-label={`Preview ${project.title}`}><Eye size={16} aria-hidden="true" />Preview</button><Link className={styles.ghostButton} href={`/admin/categories/${category.id}/projects?edit=${project.id}`} aria-label={`Edit ${project.title}`}><Pencil size={16} aria-hidden="true" />Edit</Link><button type="button" className={styles.ghostButton} onClick={() => { setDeleteTarget(project); setDeleteError(""); }} aria-label={`Delete ${project.title}`}><Trash2 size={16} aria-hidden="true" />Delete</button></div>
+        <div className={styles.projectCardActions}><button type="button" className={styles.ghostButton} aria-haspopup="dialog" onClick={event => { previewTrigger.current = event.currentTarget; setPreview(project); }} aria-label={`Preview ${project.title}`}><Eye size={16} aria-hidden="true" />Preview</button><button type="button" className={styles.ghostButton} onClick={() => openEdit(project.id)} aria-label={`Edit ${project.title}`}><Pencil size={16} aria-hidden="true" />Edit</button><button type="button" className={styles.ghostButton} onClick={() => { setDeleteTarget(project); setDeleteError(""); }} aria-label={`Delete ${project.title}`}><Trash2 size={16} aria-hidden="true" />Delete</button></div>
       </li>)}
     </ul>}
 

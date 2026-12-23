@@ -1,5 +1,5 @@
-import { LoadingState } from "@/components/loading-indicator";
+import { AdminPageSkeleton } from "@/components/page-skeleton";
 
 export default function Loading() {
-  return <LoadingState label="Loading media library…" />;
+  return <AdminPageSkeleton variant="media" label="Loading media library…" />;
 }

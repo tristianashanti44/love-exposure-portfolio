@@ -46,8 +46,8 @@ test("creates, previews, filters, and deletes a project inside its category", as
     await expect(dialog).toBeHidden();
     await expect(preview).toBeFocused();
     await page.getByRole("button", { name: "Delete Project QA video" }).click();
-    await page.getByRole("dialog").getByRole("button", { name: "Delete project" }).click();
-    await expect(page.getByText("No projects match these filters")).toBeVisible();
+    await page.getByRole("dialog").getByRole("button", { name: "Delete project", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "No projects yet" })).toBeVisible();
   } finally {
     await account.client.from("categories").delete().eq("id", categoryId);
     await account.dispose();

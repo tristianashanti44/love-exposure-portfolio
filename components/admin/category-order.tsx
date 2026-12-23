@@ -57,12 +57,15 @@ export function CategoryOrder({ categories, save }: {
       router.refresh();
       if (result.error) {
         setError(result.error);
+        toast.error(result.error);
         return;
       }
       setOpen(false);
       toast.success("Category order saved.");
     } catch {
-      setError("Could not save the category order. Try again.");
+      const message = "Could not save the category order. Try again.";
+      setError(message);
+      toast.error(message);
     } finally {
       setSaving(false);
     }

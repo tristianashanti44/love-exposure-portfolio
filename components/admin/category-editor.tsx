@@ -108,7 +108,8 @@ export function CategoryEditor({ initial, choices, save, isNew, onCancel, onSave
         </fieldset>
         <fieldset>
           <legend>Publication</legend>
-          <label>Status<select {...register("status")}><option value="draft">Draft</option><option value="published">Published</option></select></label>
+          <label htmlFor="category-status">Status</label>
+          <select id="category-status" {...register("status")}><option value="draft">Draft</option><option value="published">Published</option></select>
           {errors.status && <p role="alert">{errors.status.message}</p>}
         </fieldset>
         <div className={styles.editorActions}>

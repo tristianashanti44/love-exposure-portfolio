@@ -7,6 +7,11 @@ export type MediaView = {
   missing?: boolean;
 };
 
+export type CategoryNavLink = {
+  name: string;
+  slug: string;
+};
+
 export type CategoryView = {
   name: string;
   slug: string;
@@ -16,6 +21,11 @@ export type CategoryView = {
   projectUrl?: string;
   description?: string;
   projects?: ProjectView[];
+  navigation?: {
+    prev: CategoryNavLink | null;
+    next: CategoryNavLink | null;
+    all: CategoryNavLink[];
+  };
 };
 
 export type ProjectView = {

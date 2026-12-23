@@ -23,7 +23,7 @@
 .account { position: relative; }
 .account summary { cursor: pointer; padding: 9px 12px; border: 1px solid #ddd; border-radius: 7px; list-style: none; }
 .account summary::-webkit-details-marker { display: none; }
-.drawerHead button, .mobileMenu { border: 0; background: transparent; text-align: left; cursor: pointer; padding: 6px 0; }
+.mobileMenu { border: 0; background: transparent; text-align: left; cursor: pointer; padding: 6px 0; }
 .main { max-width: 1440px; padding: 36px 32px; margin: auto; }
 .mobileMenu, .drawer { display: none; }
 .loginPage { display: grid; place-items: center; padding: 24px; }
@@ -286,7 +286,8 @@
  .previewDialog { width: calc(100% - 16px); max-height: calc(100dvh - 16px); }
  .previewBody { padding: 56px 16px 24px; }
 }
-.backLink { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-bottom: 14px; color: #777 !important; text-decoration: underline !important; font-size: 14px; }
+.backLink { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 10px 6px 0; margin-bottom: 10px; border-radius: 6px; color: #555 !important; text-decoration: underline !important; font-size: 14px; font-weight: 500; transition: color .12s ease; }
+.backLink:hover { color: #9d1820 !important; }
 .projectPage { max-width: 1180px; }
 .projectGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin: 0; padding: 0; list-style: none; }
 .projectCard { display: flex; min-width: 0; flex-direction: column; overflow: hidden; border: 1px solid #e3e3e0; border-radius: 10px; background: white; }
@@ -316,7 +317,7 @@
 
 button.cmsClose {
   position: absolute;
-  z-index: 2;
+  z-index: 5;
   inset: 10px 10px auto auto;
   display: grid;
   place-items: center;
@@ -328,8 +329,11 @@ button.cmsClose {
   background: transparent;
   color: inherit;
   cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color .12s ease, transform .1s ease;
 }
 button.cmsClose:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
+button.cmsClose:active { transform: scale(.96); }
 button.cmsClose:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 button.cmsClose:disabled { opacity: .5; cursor: wait; }
 .cmsClose ~ h2, .drawerHead h2 { padding-inline-end: 46px; }

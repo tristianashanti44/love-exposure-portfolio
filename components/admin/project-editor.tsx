@@ -93,7 +93,8 @@ export function ProjectEditor({ initial, save, isNew, onCancel, onDirtyChange, o
           {errors.displayOrder && <p role="alert">{errors.displayOrder.message}</p>}
         </fieldset>
         <fieldset><legend>Publication</legend>
-          <label>Status<select {...register("status")}><option value="draft">Draft</option><option value="published">Published</option></select></label>
+          <label htmlFor="project-status">Status</label>
+          <select id="project-status" {...register("status")}><option value="draft">Draft</option><option value="published">Published</option></select>
           {errors.status && <p role="alert">{errors.status.message}</p>}
         </fieldset>
         <div className={styles.editorActions}>{onCancel && <button type="button" className={styles.secondaryButton} onClick={onCancel} disabled={busy}>Cancel</button>}<button className={styles.primaryButton} disabled={!isReady || busy} type="submit">{busy ? <LoadingIndicator>Saving…</LoadingIndicator> : "Save project"}</button></div>
