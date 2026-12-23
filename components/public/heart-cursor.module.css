@@ -10,7 +10,13 @@
   overflow: hidden;
 }
 
-.active, .active * { cursor: none !important; }
+.active,
+.active body,
+.active *,
+.active *::before,
+.active *::after {
+  cursor: none !important;
+}
 
 .active .heart {
   visibility: visible;

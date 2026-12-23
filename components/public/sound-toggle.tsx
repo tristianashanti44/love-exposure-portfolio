@@ -10,11 +10,17 @@ import {
   writeAudioPrefs,
   type AudioPrefs,
 } from '@/lib/portfolio/sound-engine';
+import {
+  BG_MOTION_EVENT,
+  resolveBgMotionPaused,
+  writeBgMotionPaused,
+} from '@/lib/portfolio/motion-prefs';
 
 const INTERACTIVE_SELECTOR = 'a[href], button:not([data-audio-control])';
 
 export function SoundToggle({ inert }: { inert?: boolean }) {
   const [prefs, setPrefs] = useState<AudioPrefs>(DEFAULT_AUDIO_PREFS);
+  const [bgMotionPaused, setBgMotionPaused] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [hydrated, setHydrated] = useState(false);
 
@@ -29,12 +35,22 @@ export function SoundToggle({ inert }: { inert?: boolean }) {
   const visualState = getAudioVisualState(prefs);
   const anyActive = prefs.heartbeat || prefs.uiEffects;
 
-  // Hydrate persisted audio preferences once on client mount.
+  // Hydrate persisted audio and background-motion preferences once on client mount.
   useEffect(() => {
     const saved = readAudioPrefs();
     // eslint-disable-next-line react-hooks/set-state-in-effect -- Hydrating localStorage preferences after mount avoids SSR mismatch.
     setPrefs(saved);
+    setBgMotionPaused(resolveBgMotionPaused());
     setHydrated(true);
+
+    const media = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const syncBgMotion = () => setBgMotionPaused(resolveBgMotionPaused());
+    media.addEventListener('change', syncBgMotion);
+    window.addEventListener(BG_MOTION_EVENT, syncBgMotion);
+    return () => {
+      media.removeEventListener('change', syncBgMotion);
+      window.removeEventListener(BG_MOTION_EVENT, syncBgMotion);
+    };
   }, []);
 
   // Sync audio engine channels and persistence whenever hydrated prefs change.
@@ -243,6 +259,16 @@ export function SoundToggle({ inert }: { inert?: boolean }) {
     });
   }, []);
 
+  const toggleBgMotion = useCallback(() => {
+    const nextPaused = !bgMotionPaused;
+    setBgMotionPaused(nextPaused);
+    writeBgMotionPaused(nextPaused);
+    if (prefs.uiEffects) {
+      portfolioSoundEngine.unlock();
+      portfolioSoundEngine.playToggle(!nextPaused);
+    }
+  }, [bgMotionPaused, prefs.uiEffects]);
+
   const handleTriggerClick = () => {
     if (lastPointerTypeRef.current === 'touch') {
       setDrawerOpen((open) => !open);
@@ -372,7 +398,7 @@ export function SoundToggle({ inert }: { inert?: boolean }) {
         <div className="sound-drawer-bridge">
           <div className="sound-drawer-stack">
             <div className="sound-drawer-lace" aria-hidden="true" />
-            <div id="portfolio-sound-drawer" className="sound-drawer" role="group" aria-label="Audio channels">
+            <div id="portfolio-sound-drawer" className="sound-drawer" role="group" aria-label="Sound and motion settings">
               <div className="sound-drawer-stitch" aria-hidden="true" />
               <button
                 type="button"
@@ -400,6 +426,21 @@ export function SoundToggle({ inert }: { inert?: boolean }) {
                   <path d="M12,24 C6,9 42,3 92,5 C122,7 127,22 108,31 C82,38 22,35 9,27 C4,23 11,11 32,7" />
                 </svg>
                 <span className="sound-drawer-label">UI Effects</span>
+              </button>
+              <div className="sound-drawer-divider" aria-hidden="true" />
+              <button
+                type="button"
+                role="switch"
+                className="sound-drawer-switch"
+                data-audio-control="true"
+                data-motion-toggle="true"
+                aria-checked={!bgMotionPaused}
+                onClick={toggleBgMotion}
+              >
+                <svg className="sound-pen-loop" viewBox="0 0 130 38" preserveAspectRatio="none" aria-hidden="true">
+                  <path d="M12,24 C6,9 42,3 92,5 C122,7 127,22 108,31 C82,38 22,35 9,27 C4,23 11,11 32,7" />
+                </svg>
+                <span className="sound-drawer-label">BG Motion</span>
               </button>
             </div>
           </div>

@@ -34,3 +34,33 @@ test('reduced motion keeps the native cursor', async ({ page }) => {
   await page.mouse.move(230, 10);
   await expect(page.locator('[data-heart-cursor]')).toBeHidden();
 });
+
+test('overrides a user custom-cursor browser extension so the portfolio heart cursor wins', async ({ page }) => {
+  await page.goto('/');
+  const heart = page.locator('[data-heart-cursor]');
+  await page.evaluate(() => new Promise<void>((resolve, reject) => { const image = new Image(); image.onload = () => resolve(); image.onerror = reject; image.src = '/portfolio-assets/beating-heart-sprite.png'; }));
+
+  // Simulate a third-party custom cursor extension injecting !important stylesheet + inline body cursor.
+  await page.evaluate(() => {
+    const extStyle = document.createElement('style');
+    extStyle.textContent = 'html, body, *, a, a:hover, button, button:hover { cursor: url("data:image/svg+xml,<svg xmlns=%27http://www.w3.org/2000/svg%27 width=%2716%27 height=%2716%27/>"), pointer !important; }';
+    document.head.appendChild(extStyle);
+    document.body.style.setProperty('cursor', 'pointer', 'important');
+  });
+
+  await page.mouse.move(230, 20);
+  await expect(heart).toBeVisible();
+  await expect(page.locator('body')).toHaveCSS('cursor', 'none');
+  await expect(page.locator('.sidebar a').first()).toHaveCSS('cursor', 'none');
+
+  // Extension re-injects its cursor stylesheet dynamically after pointer is already active.
+  await page.evaluate(() => {
+    const lateStyle = document.createElement('style');
+    lateStyle.textContent = 'body a, body button { cursor: crosshair !important; }';
+    document.body.appendChild(lateStyle);
+    document.body.style.setProperty('cursor', 'crosshair', 'important');
+  });
+
+  await expect(page.locator('body')).toHaveCSS('cursor', 'none');
+  await expect(page.locator('.sidebar a').first()).toHaveCSS('cursor', 'none');
+});

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useGSAP } from '@gsap/react';
 import gsap from 'gsap';
 import type { HomeView } from '@/lib/portfolio/types';
+import { BG_MOTION_EVENT, resolveBgMotionPaused } from '@/lib/portfolio/motion-prefs';
 
 export function Hero({ title, description, cta, backdrop, backdropStill, children, heroVisible = true, embedded = false }: Pick<HomeView, 'title' | 'description' | 'cta' | 'backdrop' | 'backdropStill'> & { children?: React.ReactNode; heroVisible?: boolean; embedded?: boolean }) {
   const [paused, setPaused] = useState(true);
@@ -12,10 +13,14 @@ export function Hero({ title, description, cta, backdrop, backdropStill, childre
 
   useEffect(() => {
     const media = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const sync = () => { setPaused(media.matches); };
+    const sync = () => { setPaused(resolveBgMotionPaused()); };
     sync();
     media.addEventListener('change', sync);
-    return () => media.removeEventListener('change', sync);
+    window.addEventListener(BG_MOTION_EVENT, sync);
+    return () => {
+      media.removeEventListener('change', sync);
+      window.removeEventListener(BG_MOTION_EVENT, sync);
+    };
   }, []);
   useGSAP(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;

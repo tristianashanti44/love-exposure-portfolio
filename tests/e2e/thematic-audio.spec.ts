@@ -148,3 +148,37 @@ test('AUDIO-05: turning UI Effects off produces zero Web Audio nodes on hover, c
   const nodesCreated = await page.evaluate(() => (window as unknown as { __audioNodeCount: number }).__audioNodeCount);
   expect(nodesCreated).toBe(0);
 });
+
+test('MOTION-01: BG Motion switch inside the sound drawer pauses and resumes Works background GIF and persists across reload', async ({ page }) => {
+  await page.addInitScript(() => window.sessionStorage.setItem('love-exposure:entered', '1'));
+  await page.setViewportSize({ width: 1200, height: 900 });
+  await page.goto('/');
+
+  const fish = page.locator('.home-backdrop img.fish');
+  await expect(fish).toHaveAttribute('src', /GoldFishGIF\.gif/);
+
+  const toggle = page.locator('[data-audio-toggle]');
+  await toggle.hover();
+  const drawer = page.locator('.sound-drawer');
+  await expect(drawer).toBeVisible();
+
+  const motionSwitch = drawer.getByRole('switch', { name: 'BG Motion' });
+  await expect(motionSwitch).toHaveAttribute('aria-checked', 'true');
+
+  // Turning BG Motion off pauses the background GIF cleanly to the static still frame.
+  await motionSwitch.click();
+  await expect(motionSwitch).toHaveAttribute('aria-checked', 'false');
+  await expect(fish).toHaveAttribute('src', /GoldFishStill\.png/);
+
+  // Persists paused state across reload.
+  await page.reload();
+  await expect(page.locator('.home-backdrop img.fish')).toHaveAttribute('src', /GoldFishStill\.png/);
+  await page.locator('[data-audio-toggle]').hover();
+  const motionSwitchAfterReload = page.locator('.sound-drawer').getByRole('switch', { name: 'BG Motion' });
+  await expect(motionSwitchAfterReload).toHaveAttribute('aria-checked', 'false');
+
+  // Turning BG Motion back on resumes the animated goldfish GIF.
+  await motionSwitchAfterReload.click();
+  await expect(motionSwitchAfterReload).toHaveAttribute('aria-checked', 'true');
+  await expect(page.locator('.home-backdrop img.fish')).toHaveAttribute('src', /GoldFishGIF\.gif/);
+});
