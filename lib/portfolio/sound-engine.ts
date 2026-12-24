@@ -11,7 +11,7 @@ export type AudioVisualState = 'pulse' | 'sfx-only' | 'muted';
 
 export type FoleySlot = 'hover' | 'click' | 'toggleOn' | 'toggleOff' | 'heartbeat';
 
-export type SuppressionReason = 'hidden' | 'blur' | 'reduced-motion' | 'youtube' | 'idle';
+export type SuppressionReason = 'hidden' | 'blur' | 'reduced-motion' | 'youtube' | 'idle' | 'mobile';
 
 export const AUDIO_PREFS_STORAGE_KEY = 'love-exposure:audio-prefs:v1';
 

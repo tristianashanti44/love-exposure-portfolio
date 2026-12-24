@@ -105,6 +105,9 @@ test('AUDIO-04: mobile touch tap opens micro-drawer without overlapping Menu but
   await toggle.tap();
   const drawer = page.locator('.sound-drawer');
   await expect(drawer).toBeVisible();
+  // Mobile/touch views omit Heartbeat since there is no beating-heart cursor.
+  await expect(drawer.getByRole('switch', { name: 'Heartbeat' })).toHaveCount(0);
+  await expect(drawer.getByRole('switch', { name: 'BG Motion' })).toBeVisible();
   await drawer.getByRole('switch', { name: 'UI Effects' }).tap();
   await expect(toggle).toHaveAttribute('data-audio-state', 'muted');
 

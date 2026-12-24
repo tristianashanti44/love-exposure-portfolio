@@ -21,6 +21,7 @@ const INTERACTIVE_SELECTOR = 'a[href], button:not([data-audio-control])';
 export function SoundToggle({ inert }: { inert?: boolean }) {
   const [prefs, setPrefs] = useState<AudioPrefs>(DEFAULT_AUDIO_PREFS);
   const [bgMotionPaused, setBgMotionPaused] = useState(false);
+  const [isMobileView, setIsMobileView] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [hydrated, setHydrated] = useState(false);
 
@@ -32,8 +33,9 @@ export function SoundToggle({ inert }: { inert?: boolean }) {
   const suppressFocusOpenRef = useRef<boolean>(false);
   const path = usePathname();
 
-  const visualState = getAudioVisualState(prefs);
-  const anyActive = prefs.heartbeat || prefs.uiEffects;
+  const effectiveHeartbeat = isMobileView ? false : prefs.heartbeat;
+  const visualState = getAudioVisualState({ heartbeat: effectiveHeartbeat, uiEffects: prefs.uiEffects });
+  const anyActive = effectiveHeartbeat || prefs.uiEffects;
 
   // Hydrate persisted audio and background-motion preferences once on client mount.
   useEffect(() => {
@@ -44,11 +46,20 @@ export function SoundToggle({ inert }: { inert?: boolean }) {
     setHydrated(true);
 
     const media = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const mobileMedia = window.matchMedia('(max-width: 932px), (hover: none) and (pointer: coarse)');
     const syncBgMotion = () => setBgMotionPaused(resolveBgMotionPaused());
+    const syncMobile = () => {
+      const mobile = mobileMedia.matches;
+      setIsMobileView(mobile);
+      portfolioSoundEngine.setSuppressed('mobile', mobile);
+    };
+    syncMobile();
     media.addEventListener('change', syncBgMotion);
+    mobileMedia.addEventListener('change', syncMobile);
     window.addEventListener(BG_MOTION_EVENT, syncBgMotion);
     return () => {
       media.removeEventListener('change', syncBgMotion);
+      mobileMedia.removeEventListener('change', syncMobile);
       window.removeEventListener(BG_MOTION_EVENT, syncBgMotion);
     };
   }, []);
@@ -400,20 +411,24 @@ export function SoundToggle({ inert }: { inert?: boolean }) {
             <div className="sound-drawer-lace" aria-hidden="true" />
             <div id="portfolio-sound-drawer" className="sound-drawer" role="group" aria-label="Sound and motion settings">
               <div className="sound-drawer-stitch" aria-hidden="true" />
-              <button
-                type="button"
-                role="switch"
-                className="sound-drawer-switch"
-                data-audio-control="true"
-                aria-checked={prefs.heartbeat}
-                onClick={() => toggleChannel('heartbeat')}
-              >
-                <svg className="sound-pen-loop" viewBox="0 0 130 38" preserveAspectRatio="none" aria-hidden="true">
-                  <path d="M12,24 C6,9 42,3 92,5 C122,7 127,22 108,31 C82,38 22,35 9,27 C4,23 11,11 32,7" />
-                </svg>
-                <span className="sound-drawer-label">Heartbeat</span>
-              </button>
-              <div className="sound-drawer-divider" aria-hidden="true" />
+              {!isMobileView && (
+                <>
+                  <button
+                    type="button"
+                    role="switch"
+                    className="sound-drawer-switch"
+                    data-audio-control="true"
+                    aria-checked={prefs.heartbeat}
+                    onClick={() => toggleChannel('heartbeat')}
+                  >
+                    <svg className="sound-pen-loop" viewBox="0 0 130 38" preserveAspectRatio="none" aria-hidden="true">
+                      <path d="M12,24 C6,9 42,3 92,5 C122,7 127,22 108,31 C82,38 22,35 9,27 C4,23 11,11 32,7" />
+                    </svg>
+                    <span className="sound-drawer-label">Heartbeat</span>
+                  </button>
+                  <div className="sound-drawer-divider" aria-hidden="true" />
+                </>
+              )}
               <button
                 type="button"
                 role="switch"

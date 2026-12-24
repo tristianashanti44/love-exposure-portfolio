@@ -155,7 +155,14 @@ body {
   aspect-ratio: 4 / 3;
   z-index: 0;
   overflow: hidden;
+  contain: layout paint;
   mask-image: linear-gradient(to bottom, black 62%, transparent 100%);
+}
+.home-backdrop picture,
+.home-backdrop-lower picture {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 .public-content > .home-view > .home-backdrop,
 .public-content > .home-view > .home-backdrop-lower {
@@ -170,6 +177,7 @@ body {
   width: 100%;
   z-index: 0;
   overflow: hidden;
+  contain: layout paint;
   pointer-events: none;
   mask-image: linear-gradient(to bottom, transparent 0%, black 24%, black 76%, transparent 100%);
   -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 24%, black 76%, transparent 100%);
@@ -648,6 +656,15 @@ body {
   .public-content > .home-view > .home-backdrop-lower {
     left: 0;
     width: 100%;
+  }
+  .home-backdrop {
+    min-height: 440px;
+    max-height: 600px;
+  }
+  .home-backdrop-lower {
+    top: auto;
+    bottom: 64px;
+    height: 440px;
   }
   .public-shell footer {
     left: 0;

@@ -34,17 +34,22 @@ export function Hero({ title, description, cta, backdrop, backdropStill, childre
 
   const animated = backdrop?.kind === 'gif';
   const visibleMedia = animated && paused ? (backdropStill?.kind === 'still' ? backdropStill : null) : backdrop;
+  const mobileWebpSource = visibleMedia?.url === '/portfolio-assets/GoldFishGIF.gif' ? '/portfolio-assets/GoldFishMobile.webp' : null;
   const Container = embedded ? "div" : "main";
   return (
     <Container className="home-view">
       {heroVisible && visibleMedia && <div className="home-backdrop">
-        {/* eslint-disable-next-line @next/next/no-img-element -- CMS backdrops can lack intrinsic dimensions. */}
-        <img key={visibleMedia.url} className="fish" src={visibleMedia.url} alt={visibleMedia.alt} onLoad={() => setLoadedUrl(visibleMedia.url)} onError={event => { event.currentTarget.style.visibility = 'hidden'; setLoadedUrl(null); }} />
+        <picture>
+          {mobileWebpSource && <source media="(max-width: 932px)" srcSet={mobileWebpSource} type="image/webp" />}
+          <img key={visibleMedia.url} className="fish" src={visibleMedia.url} alt={visibleMedia.alt} decoding="async" onLoad={() => setLoadedUrl(visibleMedia.url)} onError={event => { event.currentTarget.style.visibility = 'hidden'; setLoadedUrl(null); }} />
+        </picture>
         {loadedUrl === visibleMedia.url && <div className="hero-scrim" />}
       </div>}
       {heroVisible && visibleMedia && loadedUrl === visibleMedia.url && <div className="home-backdrop-lower" data-backdrop-reversed aria-hidden="true">
-        {/* eslint-disable-next-line @next/next/no-img-element -- Reuses cached hero backdrop flipped horizontally for lower Works rows. */}
-        <img className="fish fish-reversed" src={visibleMedia.url} alt="" decoding="async" />
+        <picture>
+          {mobileWebpSource && <source media="(max-width: 932px)" srcSet={mobileWebpSource} type="image/webp" />}
+          <img className="fish fish-reversed" src={visibleMedia.url} alt="" loading="lazy" decoding="async" />
+        </picture>
         <div className="home-backdrop-scrim" />
       </div>}
       {heroVisible && <section className="hero" ref={ref}>
